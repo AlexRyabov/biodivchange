@@ -1,0 +1,21 @@
+Package: biodivchange
+Type: Package
+Title: Matrix-Based Biodiversity and Biodiversity Change
+Version: 0.0.0.9000
+Authors@R: person("Alexey", "Ryabov", email = "maintainer@example.com",
+    role = c("aut", "cre"))
+Author: Alexey Ryabov [aut, cre]
+Maintainer: Alexey Ryabov <maintainer@example.com>
+Description: Matrix-based tools for calculating taxonomic biodiversity and
+    biodiversity change from community data. The initial implementation
+    provides sample-level and multiplicatively partitioned Hill-number alpha,
+    gamma, and beta diversity, including cumulative partitioning through time,
+    with a stable tidy output contract.
+License: GPL-3
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Suggests:
+    Matrix,
+    vegan
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3

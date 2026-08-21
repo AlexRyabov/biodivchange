@@ -1,0 +1,7 @@
+^adds$
+^tmp$
+^biodivchange\.Rproj$
+^\.Rproj\.user$
+^biodivchange\.Rcheck$
+^biodivchange_[0-9.]+\.tar\.gz$
+^examples$
