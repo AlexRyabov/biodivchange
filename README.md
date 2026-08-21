@@ -45,29 +45,3 @@ assigns every sample weight `1 / N` and gives each sample equal influence.
 aggregated alpha, gamma, and beta diversity for every group, with beta defined
 as gamma divided by alpha, following Gotelli, Chao, and Colwell (2024).
 
-## Validation against vegan
-
-After installing the package, compare `div_alpha()` with `vegan` on a generated
-sparse community matrix. The arguments are number of samples, number of taxa,
-matrix density, and random seed:
-
-```r
-Rscript inst/benchmarks/compare_alpha_vegan.R 5000 2000 0.05 42
-```
-
-The script compares a Hill profile from `q = 0` to `q = 2` in steps of `0.25`
-against `vegan::renyi(..., hill = TRUE)`. It reports timings and maximum
-numerical errors and exits with an error if the results differ beyond numerical
-tolerance. The package test also checks `q = 0`, `q = 1`, and `q = 2` directly
-against `specnumber()` and `diversity()`.
-
-For grouped gamma diversity, the arguments are number of samples, number of
-taxa, number of groups, matrix density, and random seed:
-
-```r
-Rscript inst/benchmarks/compare_gamma_vegan.R 5000 2000 20 0.05 42
-```
-
-Because `vegan` does not pool by a grouping variable, the reference benchmark
-uses a loop to sum raw abundances within every group before calling
-`vegan::renyi(..., hill = TRUE)` on the pooled communities.
