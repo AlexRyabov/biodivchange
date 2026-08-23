@@ -17,14 +17,18 @@ meta <- meta[match(rownames(X), meta$sample), , drop = FALSE]
 prepared <- data_prepare(
   as.matrix(X),
   sample_id = meta$sample,
-  dates = meta$year,
-  groupby = meta$subplot,
+  metadata = meta[c("subplot", "year")],
   weighting = "abundance"
 )
 
 # q = 1 gives one cumulative trajectory per subplot in each diversity panel.
 biodivchange_start <- Sys.time()
-result <- div_partition_cum(prepared, q = 1)
+result <- div_beta_gamma_cum(
+  prepared,
+  cumulate_by = "year",
+  q = 1,
+  group_by = "subplot"
+)
 biodivchange_time <- as.numeric(difftime(
   Sys.time(), biodivchange_start, units = "secs"
 ))
@@ -41,7 +45,7 @@ make_diversity_plot <- function(wide_result, title, colours) {
     ggplot2::ggplot(
       wide_result,
       ggplot2::aes(
-        x = date,
+        x = step,
         y = .data[[value_column]],
         colour = group,
         group = group
@@ -105,7 +109,7 @@ for (subplot in unique(as.character(meta$subplot))) {
 
     vegan_results[[length(vegan_results) + 1L]] <- data.frame(
       group = subplot,
-      date = current_year,
+      step = current_year,
       scale = c("alpha", "beta", "gamma"),
       index = "hill",
       q = 1,

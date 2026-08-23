@@ -1,7 +1,7 @@
 Package: biodivchange
 Type: Package
 Title: Matrix-Based Biodiversity and Biodiversity Change
-Version: 0.0.0.9000
+Version: 0.0.1.9000
 Authors@R: person("Alexey", "Ryabov", email = "maintainer@example.com",
     role = c("aut", "cre"))
 Author: Alexey Ryabov [aut, cre]

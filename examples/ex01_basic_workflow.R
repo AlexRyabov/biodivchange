@@ -17,15 +17,14 @@ meta <- unique(knz[c("sample", "subplot", "year")])
 meta <- meta[match(rownames(X), meta$sample), , drop = FALSE]
 
 # data_prepare() validates the input, calculates within-sample relative
-# abundances, and stores metadata and sample weights. With "abundance",
-# weights are proportional to sample totals within each group; use "equal"
-# to give every sample in a group weight 1 / N. The weights affect aggregated
-# alpha and gamma, and therefore beta, but not sample-level alpha diversity.
+# abundances, metadata, and a grouping-independent weight basis. With
+# "abundance", the basis is the sample total; use "equal" for a basis of one.
+# Diversity functions normalise these weights within groups selected at call
+# time. The weights do not affect sample-level alpha diversity.
 prepared <- data_prepare(
   as.matrix(X),
   sample_id = meta$sample,
-  dates = meta$year,
-  groupby = meta$subplot,
+  metadata = meta[c("subplot", "year")],
   weighting = "abundance"
 )
 
@@ -45,19 +44,46 @@ print(head(alpha_result))
 alpha_wide <- as_wide(alpha_result)
 print(head(alpha_wide))
 
-# div_partition() performs multiplicative partitioning independently for each
-# group defined in data_prepare(). It returns aggregated alpha, gamma, and
-# beta = gamma / alpha in a single long table.
-partition_result <- div_partition(prepared, q = c(0, 1, 2))
-print(partition_result[partition_result$group == meta$subplot[1], ])
+# Without group_by, div_beta_gamma() treats all samples as one pool. It returns
+# aggregated alpha, pooled gamma, and beta = gamma / alpha for the full data set.
+global_partition <- div_beta_gamma(
+  prepared,
+  q = c(0, 1, 2)
+)
+print(global_partition)
 
-partition_wide <- as_wide(partition_result)
-print(head(partition_wide))
+# The long result can be converted to one row per group, with separate columns
+# for alpha, beta, and gamma at each q.
+global_wide <- as_wide(global_partition)
+print(global_wide)
 
-# div_partition_cum() sorts samples by date within each group and repeats the
-# partition after adding all samples from each successive date. The output
-# includes the current date and the cumulative number of samples.
-cumulative_result <- div_partition_cum(prepared, q = 1)
+# In many analyses, samples belong to regions, stations, or treatments. Pass a
+# metadata column name to calculate the partition independently within each
+# group. Here gamma is total subplot diversity and beta is the effective number
+# of distinct sampled communities within that subplot.
+grouped_partition <- div_beta_gamma(
+  prepared,
+  q = c(0, 1, 2),
+  group_by = "subplot"
+)
+print(grouped_partition[grouped_partition$group == meta$subplot[1], ])
+
+# group_by can also be an external vector with one value per matrix row:
+# div_beta_gamma(prepared, q = c(0, 1, 2), group_by = meta$subplot)
+grouped_wide <- as_wide(grouped_partition)
+print(head(grouped_wide))
+
+# To examine accumulation through time or sampling effort, use
+# div_beta_gamma_cum(). cumulate_by is required and can name any orderable
+# metadata column, such as date, year, or sampling round. Equal values are added
+# as one block. group_by remains optional; here accumulation runs separately for
+# each subplot. Omitting group_by would produce one trajectory for all samples.
+cumulative_result <- div_beta_gamma_cum(
+  prepared,
+  cumulate_by = "year",
+  q = 1,
+  group_by = "subplot"
+)
 cumulative_wide <- as_wide(cumulative_result)
 print(head(cumulative_wide))
 
@@ -75,7 +101,7 @@ y_labels <- c(
 old_par <- par(mfrow = c(1, 3))
 for (j in seq_along(columns)) {
   plot(
-    range(cumulative_wide$date),
+    range(cumulative_wide$step),
     range(cumulative_wide[[columns[j]]]),
     type = "n",
     xlab = "Year",
@@ -85,7 +111,7 @@ for (j in seq_along(columns)) {
   for (i in seq_along(groups)) {
     rows <- cumulative_wide$group == groups[i]
     lines(
-      cumulative_wide$date[rows],
+      cumulative_wide$step[rows],
       cumulative_wide[[columns[j]]][rows],
       col = colours[i],
       lwd = 2

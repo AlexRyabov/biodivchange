@@ -79,11 +79,19 @@ q_values <- seq(0, 2, by = 0.25)
 
 gc()
 prepare_time <- system.time({
-  prepared <- biodivchange::data_prepare(X, groupby = group)
+  prepared <- biodivchange::data_prepare(
+    X,
+    metadata = data.frame(group = group)
+  )
 })
 
 gamma_time <- system.time({
-  observed_long <- biodivchange::div_gamma(prepared, q = q_values)
+  partition_long <- biodivchange::div_beta_gamma(
+    prepared,
+    q = q_values,
+    group_by = "group"
+  )
+  observed_long <- partition_long[partition_long$scale == "gamma", ]
 })
 
 # vegan does not aggregate samples by a grouping variable. Pool each group
@@ -129,8 +137,8 @@ group_sizes <- tabulate(group_id, nbins = n_groups)
 timings <- data.frame(
   operation = c(
     "data_prepare",
-    "div_gamma",
-    "prepare_plus_gamma",
+    "div_beta_gamma",
+    "prepare_plus_beta_gamma",
     "reference_group_pooling",
     "vegan_renyi",
     "reference_total"
@@ -167,6 +175,5 @@ cat(sprintf(
 cat(sprintf("Agreement within tolerance %.1e: %s\n", tolerance, passed))
 
 if (!passed) {
-  stop("div_gamma results differ from grouped vegan reference.", call. = FALSE)
+  stop("div_beta_gamma results differ from grouped vegan reference.", call. = FALSE)
 }
-

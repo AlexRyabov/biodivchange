@@ -1,12 +1,11 @@
-.partition_hill <- function(data, q, scales) {
-  groups <- .group_structure(data$metadata$group, nrow(data$relative))
+.partition_hill <- function(data, q, scales, groups, weights) {
   n_groups <- length(groups$names)
   n_q <- length(q)
 
   weighted_membership <- sweep(
     groups$membership,
     1L,
-    data$weights,
+    weights,
     "*"
   )
   gamma_probability <- crossprod(weighted_membership, data$relative)
@@ -41,8 +40,8 @@
     )
     p_log_p[positive] <-
       data$relative[positive] * log(data$relative[positive])
-    sample_cell_log_sum <- data$weights * (
-      rowSums(p_log_p) + log(data$weights)
+    sample_cell_log_sum <- weights * (
+      rowSums(p_log_p) + log(weights)
     )
     entropy <- -as.vector(crossprod(
       groups$membership,
@@ -55,7 +54,7 @@
   for (j in other_cols) {
     summed_power <- as.vector(crossprod(
       groups$membership,
-      data$weights^q[j] * rowSums(data$relative^q[j])
+      weights^q[j] * rowSums(data$relative^q[j])
     ))
     alpha[, j] <- summed_power^(1 / (1 - q[j])) / groups$sizes
   }
@@ -68,25 +67,15 @@
   )
 }
 
-.partition_long <- function(data, q, scales) {
-  partition <- .partition_hill(data, q, scales)
+.partition_long <- function(data, q, scales, groups, weights) {
+  partition <- .partition_hill(data, q, scales, groups, weights)
   groups <- partition$groups
   n_q <- length(q)
   blocks <- lapply(scales, function(scale) {
     values <- partition[[scale]]
     n_groups <- nrow(values)
-    date_na <- if (inherits(data$metadata$date, "Date")) {
-      rep(as.Date(NA), n_groups * n_q)
-    } else {
-      rep(NA_real_, n_groups * n_q)
-    }
-
     data.frame(
-      sample = rep(groups$names, each = n_q),
       group = rep(groups$output, each = n_q),
-      date = date_na,
-      x = rep(NA_real_, n_groups * n_q),
-      y = rep(NA_real_, n_groups * n_q),
       scale = rep(scale, n_groups * n_q),
       index = rep("hill", n_groups * n_q),
       q = rep(q, times = n_groups),

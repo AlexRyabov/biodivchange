@@ -1,47 +1,49 @@
 #' Cumulative multiplicative partition of taxonomic diversity
 #'
 #' Calculate aggregated alpha, gamma, and beta Hill diversity as communities
-#' accumulate through time. Calculations are performed independently within
-#' each group. Samples are sorted by date, and all samples with the same date
-#' are added together before a result is emitted.
+#' accumulate along a user-supplied ordering variable. Calculations are
+#' performed for the complete data set or independently within groups selected
+#' at call time. Samples with the same accumulation value are added together.
 #'
 #' The sample weights prepared by [data_prepare()] are not recalculated.
 #' Instead, their cumulative sum is used to renormalise the included weights to
-#' one at every date.
+#' one at every step.
 #'
-#' @param data A `biodiv_data` object returned by [data_prepare()] with a
-#'   non-missing date for every sample.
+#' @param data A `biodiv_data` object returned by [data_prepare()].
+#' @param cumulate_by One metadata column name or an external orderable vector
+#'   with one value per sample. Missing values are not allowed.
 #' @param q Numeric vector of finite diversity orders greater than or equal to
 #'   zero.
+#' @param group_by Optional metadata column name, vector of metadata column
+#'   names, or external vector with one value per sample. Multiple metadata
+#'   columns are combined with `"."`. Existing metadata names take precedence
+#'   over interpreting a character vector as external values. When `NULL`, all
+#'   samples form one group.
 #' @return A tidy long-format data frame containing cumulative `"alpha"`,
-#'   `"gamma"`, and `"beta"` values. The `date` column is the current
-#'   accumulation date and `n_samples` is the number of included samples.
+#'   `"gamma"`, and `"beta"` values. The `step` column is the current
+#'   accumulation value and `n_samples` is the number of included samples.
 #' @export
-div_partition_cum <- function(data, q = c(0, 1, 2)) {
+div_beta_gamma_cum <- function(data, cumulate_by, q = c(0, 1, 2),
+                               group_by = NULL) {
   .validate_biodiv_data(data)
+  if (missing(cumulate_by)) {
+    .stop_bad("`cumulate_by` is required.")
+  }
   q <- .validate_q(q)
-
-  dates <- data$metadata$date
-  if (length(dates) != nrow(data$relative) || anyNA(dates)) {
-    .stop_bad(
-      "`div_partition_cum()` requires a non-missing date for every sample."
-    )
-  }
-  if (is.numeric(dates) && any(!is.finite(dates))) {
-    .stop_bad("Numeric dates must contain only finite values.")
-  }
-
-  groups <- .group_structure(data$metadata$group, nrow(data$relative))
+  steps <- .resolve_cumulate_by(data, cumulate_by)
+  group <- .resolve_group_by(data, group_by)
+  groups <- .group_structure(group, nrow(data$relative))
+  weights <- .normalise_group_weights(data$weights, groups)
   blocks <- lapply(seq_along(groups$names), function(group_index) {
     rows <- which(groups$id == group_index)
     cumulative <- .cumulative_group_hill(
       p = data$relative[rows, , drop = FALSE],
-      weights = data$weights[rows],
-      dates = dates[rows],
+      weights = weights[rows],
+      steps = steps[rows],
       q = q
     )
 
-    n_dates <- length(cumulative$dates)
+    n_steps <- length(cumulative$steps)
     n_q <- length(q)
     scales <- c("alpha", "gamma", "beta")
     values <- as.vector(t(cbind(
@@ -51,14 +53,11 @@ div_partition_cum <- function(data, q = c(0, 1, 2)) {
     )))
 
     data.frame(
-      sample = rep(groups$names[group_index], n_dates * length(scales) * n_q),
-      group = rep(groups$output[group_index], n_dates * length(scales) * n_q),
-      date = rep(cumulative$dates, each = length(scales) * n_q),
-      x = rep(NA_real_, n_dates * length(scales) * n_q),
-      y = rep(NA_real_, n_dates * length(scales) * n_q),
-      scale = rep(rep(scales, each = n_q), times = n_dates),
-      index = rep("hill", n_dates * length(scales) * n_q),
-      q = rep(q, times = n_dates * length(scales)),
+      group = rep(groups$output[group_index], n_steps * length(scales) * n_q),
+      step = rep(cumulative$steps, each = length(scales) * n_q),
+      scale = rep(rep(scales, each = n_q), times = n_steps),
+      index = rep("hill", n_steps * length(scales) * n_q),
+      q = rep(q, times = n_steps * length(scales)),
       value = values,
       n_samples = rep(cumulative$n_samples, each = length(scales) * n_q),
       stringsAsFactors = FALSE,
@@ -71,23 +70,23 @@ div_partition_cum <- function(data, q = c(0, 1, 2)) {
   result
 }
 
-.cumulative_group_hill <- function(p, weights, dates, q) {
-  row_order <- order(dates, seq_along(dates))
+.cumulative_group_hill <- function(p, weights, steps, q) {
+  row_order <- order(steps, seq_along(steps))
   p <- p[row_order, , drop = FALSE]
   weights <- weights[row_order]
-  dates <- dates[row_order]
+  steps <- steps[row_order]
 
-  unique_dates <- unique(dates)
-  date_id <- match(dates, unique_dates)
-  samples_per_date <- tabulate(date_id, nbins = length(unique_dates))
-  end_position <- cumsum(samples_per_date)
-  start_position <- end_position - samples_per_date + 1L
+  unique_steps <- unique(steps)
+  step_id <- match(steps, unique_steps)
+  samples_per_step <- tabulate(step_id, nbins = length(unique_steps))
+  end_position <- cumsum(samples_per_step)
+  start_position <- end_position - samples_per_step + 1L
   cumulative_weight <- cumsum(weights)[end_position]
 
-  n_dates <- length(unique_dates)
+  n_steps <- length(unique_steps)
   n_q <- length(q)
-  alpha <- matrix(NA_real_, nrow = n_dates, ncol = n_q)
-  gamma <- matrix(NA_real_, nrow = n_dates, ncol = n_q)
+  alpha <- matrix(NA_real_, nrow = n_steps, ncol = n_q)
+  gamma <- matrix(NA_real_, nrow = n_steps, ncol = n_q)
 
   q0_col <- match(0, q, nomatch = 0L)
   q1_col <- match(1, q, nomatch = 0L)
@@ -124,8 +123,8 @@ div_partition_cum <- function(data, q = c(0, 1, 2)) {
   pooled_log <- 0
   pooled_power <- numeric(n_q)
 
-  for (date_index in seq_len(n_dates)) {
-    batch <- start_position[date_index]:end_position[date_index]
+  for (step_index in seq_len(n_steps)) {
+    batch <- start_position[step_index]:end_position[step_index]
     increment <- as.vector(crossprod(weights[batch], p[batch, , drop = FALSE]))
     changed <- increment > 0
     old <- pooled[changed]
@@ -133,7 +132,7 @@ div_partition_cum <- function(data, q = c(0, 1, 2)) {
 
     if (q0_col > 0L) {
       pooled_richness <- pooled_richness + sum(old == 0)
-      gamma[date_index, q0_col] <- pooled_richness
+      gamma[step_index, q0_col] <- pooled_richness
     }
 
     if (q1_col > 0L) {
@@ -141,17 +140,17 @@ div_partition_cum <- function(data, q = c(0, 1, 2)) {
       old_positive <- old > 0
       old_log[old_positive] <- old[old_positive] * log(old[old_positive])
       pooled_log <- pooled_log + sum(new * log(new) - old_log)
-      gamma[date_index, q1_col] <- exp(
-        log(cumulative_weight[date_index]) -
-          pooled_log / cumulative_weight[date_index]
+      gamma[step_index, q1_col] <- exp(
+        log(cumulative_weight[step_index]) -
+          pooled_log / cumulative_weight[step_index]
       )
     }
 
     for (j in other_cols) {
       pooled_power[j] <- pooled_power[j] + sum(new^q[j] - old^q[j])
-      gamma[date_index, j] <- exp(
+      gamma[step_index, j] <- exp(
         (log(pooled_power[j]) -
-          q[j] * log(cumulative_weight[date_index])) /
+          q[j] * log(cumulative_weight[step_index])) /
           (1 - q[j])
       )
     }
@@ -159,11 +158,11 @@ div_partition_cum <- function(data, q = c(0, 1, 2)) {
     pooled[changed] <- new
   }
 
-  dimnames(alpha) <- list(as.character(unique_dates), paste0("q", q))
+  dimnames(alpha) <- list(as.character(unique_steps), paste0("q", q))
   dimnames(gamma) <- dimnames(alpha)
 
   list(
-    dates = unique_dates,
+    steps = unique_steps,
     n_samples = end_position,
     alpha = alpha,
     gamma = gamma,

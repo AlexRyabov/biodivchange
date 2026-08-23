@@ -1,31 +1,28 @@
 #' Prepare community data and sample metadata
 #'
 #' Validate a community matrix, calculate row-wise relative abundances, and
-#' define sample weights once for reuse by biodiversity functions. With
-#' abundance weighting, a sample's weight is its total abundance divided by
-#' the total abundance of its group. With equal weighting, every sample in a
-#' group receives weight `1 / N`.
+#' define a grouping-independent weight basis for reuse by biodiversity
+#' functions. With abundance weighting, the basis is the sample total. With
+#' equal weighting, the basis is one for every sample.
 #'
 #' @param X Numeric matrix or data frame. Rows are samples or communities,
 #'   columns are species or taxa, and values are non-negative abundances,
 #'   frequencies, or incidences.
 #' @param sample_id Optional unique sample identifiers. When omitted, row names
 #'   are used if available; otherwise `S1`, `S2`, ... are generated.
-#' @param dates Optional vector of `Date` or numeric time values, one per row.
-#' @param coords Optional numeric matrix or data frame with exactly two columns,
-#'   interpreted as x/y or longitude/latitude.
-#' @param groupby Optional vector or data frame defining groups. Multiple
-#'   grouping columns are combined into one stable group label.
+#' @param metadata Optional data frame or matrix with one row per row of `X`.
+#'   Rows are matched by position and all columns are retained without
+#'   renaming. Column names must be unique and must not conflict with diversity
+#'   result columns.
 #' @param na_action How missing values in `X` are handled: `"error"` (default)
 #'   or `"zero"`.
-#' @param weighting How samples are weighted within each group:
-#'   `"abundance"` (default) or `"equal"`.
+#' @param weighting Weight basis used when samples are pooled:
+#'   `"abundance"` (default) uses row sums of `X`; `"equal"` uses ones.
 #'
 #' @return An object of class `biodiv_data` containing `abundance`, `relative`,
-#'   `weights`, `weighting`, and `metadata`.
+#'   `weights`, `weighting`, `sample_id`, and `metadata`.
 #' @export
-data_prepare <- function(X, sample_id = NULL, dates = NULL, coords = NULL,
-                         groupby = NULL,
+data_prepare <- function(X, sample_id = NULL, metadata = NULL,
                          na_action = c("error", "zero"),
                          weighting = c("abundance", "equal")) {
   na_action <- match.arg(na_action)
@@ -82,26 +79,11 @@ data_prepare <- function(X, sample_id = NULL, dates = NULL, coords = NULL,
 
   relative <- abundance / totals
 
-  metadata <- data.frame(
-    sample = sample_id,
-    group = .prepare_group(groupby, n_samples),
-    date = .prepare_dates(dates, n_samples),
-    x = NA_real_,
-    y = NA_real_,
-    stringsAsFactors = FALSE
-  )
-  if (!is.null(coords)) {
-    xy <- .prepare_coords(coords, n_samples)
-    metadata$x <- xy[, 1L]
-    metadata$y <- xy[, 2L]
-  }
-
-  groups <- .group_structure(metadata$group, n_samples)
+  metadata <- .prepare_metadata(metadata, n_samples, sample_id)
   if (weighting == "abundance") {
-    group_totals <- as.vector(crossprod(groups$membership, totals))
-    weights <- totals / group_totals[groups$id]
+    weights <- totals
   } else {
-    weights <- 1 / groups$sizes[groups$id]
+    weights <- rep.int(1, n_samples)
   }
   names(weights) <- sample_id
 
@@ -111,6 +93,7 @@ data_prepare <- function(X, sample_id = NULL, dates = NULL, coords = NULL,
       relative = relative,
       weights = weights,
       weighting = weighting,
+      sample_id = sample_id,
       metadata = metadata
     ),
     class = "biodiv_data"
@@ -137,85 +120,47 @@ data_prepare <- function(X, sample_id = NULL, dates = NULL, coords = NULL,
   sample_id
 }
 
-.prepare_dates <- function(dates, n_samples) {
-  if (is.null(dates)) {
-    return(rep(as.Date(NA), n_samples))
+.prepare_metadata <- function(metadata, n_samples, sample_id) {
+  if (is.null(metadata)) {
+    return(data.frame(row.names = sample_id))
   }
-  if (length(dates) != n_samples ||
-      !(inherits(dates, "Date") || is.numeric(dates))) {
-    .stop_bad("`dates` must be a Date or numeric vector with one value per row of `X`.")
+  if (!is.data.frame(metadata) && !is.matrix(metadata)) {
+    .stop_bad("`metadata` must be a data frame or matrix.")
   }
-  dates
-}
+  if (nrow(metadata) != n_samples) {
+    .stop_bad("`metadata` must have one row per row of `X`, in the same order.")
+  }
 
-.prepare_coords <- function(coords, n_samples) {
-  if (!is.matrix(coords) && !is.data.frame(coords)) {
-    .stop_bad("`coords` must be a numeric matrix or data frame.")
+  metadata <- as.data.frame(
+    metadata,
+    stringsAsFactors = FALSE,
+    optional = TRUE
+  )
+  metadata_names <- names(metadata)
+  if (length(metadata_names) != ncol(metadata) || anyNA(metadata_names) ||
+      any(metadata_names == "") ||
+      anyDuplicated(metadata_names)) {
+    .stop_bad("`metadata` column names must be non-empty and unique.")
   }
-  if (is.data.frame(coords) && !all(vapply(coords, is.numeric, logical(1)))) {
-    .stop_bad("Both columns in `coords` must be numeric.")
+  reserved <- intersect(metadata_names, c("sample", "scale", "index", "q", "value"))
+  if (length(reserved) > 0L) {
+    .stop_bad(sprintf(
+      "`metadata` column names conflict with result columns: %s.",
+      paste(reserved, collapse = ", ")
+    ))
   }
-  coords <- as.matrix(coords)
-  if (nrow(coords) != n_samples || ncol(coords) != 2L ||
-      !is.numeric(coords) || any(!is.finite(coords))) {
-    .stop_bad("`coords` must contain two finite numeric columns and one row per row of `X`.")
-  }
-  storage.mode(coords) <- "double"
-  coords
-}
-
-.prepare_group <- function(groupby, n_samples) {
-  if (is.null(groupby)) {
-    return(rep(NA_character_, n_samples))
-  }
-  if (is.data.frame(groupby) || is.matrix(groupby)) {
-    groupby <- as.data.frame(groupby, stringsAsFactors = FALSE)
-    if (nrow(groupby) != n_samples || ncol(groupby) == 0L) {
-      .stop_bad("`groupby` must have one row per row of `X`.")
-    }
-    if (!all(stats::complete.cases(groupby))) {
-      .stop_bad("`groupby` must not contain missing values.")
-    }
-    if (ncol(groupby) == 1L) {
-      out <- as.character(groupby[[1L]])
-    } else {
-      column_names <- names(groupby)
-      if (is.null(column_names) || any(column_names == "")) {
-        column_names <- paste0("group", seq_len(ncol(groupby)))
-      }
-      labels <- Map(
-        function(name, value) paste0(name, "=", as.character(value)),
-        column_names, groupby
-      )
-      out <- do.call(paste, c(labels, sep = "|"))
-    }
-    if (any(out == "")) {
-      .stop_bad("`groupby` values must be non-empty.")
-    }
-    return(out)
-  }
-  if (length(groupby) != n_samples) {
-    .stop_bad("`groupby` must contain one value per row of `X`.")
-  }
-  if (anyNA(groupby)) {
-    .stop_bad("`groupby` must not contain missing values.")
-  }
-  out <- as.character(groupby)
-  if (any(out == "")) {
-    .stop_bad("`groupby` values must be non-empty.")
-  }
-  out
+  rownames(metadata) <- sample_id
+  metadata
 }
 
 #' @export
 print.biodiv_data <- function(x, ...) {
-  groups <- .group_structure(x$metadata$group, nrow(x$abundance))
   cat(
     "<biodiv_data>\n",
     sprintf("  samples: %d\n", nrow(x$abundance)),
     sprintf("  taxa:    %d\n", ncol(x$abundance)),
-    sprintf("  groups:  %d\n", length(groups$names)),
-    sprintf("  weights: %s\n", x$weighting),
+    sprintf("  metadata columns: %d\n", ncol(x$metadata)),
+    sprintf("  weight basis: %s\n", x$weighting),
     sep = ""
   )
   invisible(x)

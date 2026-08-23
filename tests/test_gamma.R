@@ -1,5 +1,10 @@
 library(biodivchange)
 
+gamma_only <- function(data, q, group_by = NULL) {
+  result <- div_beta_gamma(data, q, group_by = group_by)
+  result[result$scale == "gamma", , drop = FALSE]
+}
+
 X <- matrix(
   c(1, 1, 1, 1,
     4, 0, 0, 0,
@@ -8,26 +13,14 @@ X <- matrix(
   byrow = TRUE,
   dimnames = list(c("even", "single", "two"), paste0("sp", 1:4))
 )
+area <- c("A", "A", "B")
+prepared <- data_prepare(X, metadata = data.frame(area = area))
 
-prepared <- data_prepare(
-  X,
-  dates = as.Date(c("2001-01-01", "2001-01-02", "2001-01-03")),
-  coords = cbind(x = 1:3, y = 4:6),
-  groupby = c("A", "A", "B")
-)
-
-gamma <- div_gamma(prepared, q = c(0, 1, 2))
+gamma <- gamma_only(prepared, q = c(0, 1, 2), group_by = "area")
 stopifnot(
-  identical(
-    names(gamma),
-    c("sample", "group", "date", "x", "y", "scale", "index", "q", "value")
-  ),
-  identical(unique(gamma$sample), c("A", "B")),
+  identical(names(gamma), c("group", "scale", "index", "q", "value")),
   identical(unique(gamma$group), c("A", "B")),
-  identical(unique(gamma$scale), "gamma"),
-  all(is.na(gamma$date)),
-  all(is.na(gamma$x)),
-  all(is.na(gamma$y))
+  identical(unique(gamma$scale), "gamma")
 )
 
 pooled <- rbind(
@@ -47,20 +40,16 @@ if (requireNamespace("vegan", quietly = TRUE)) {
   )))
 }
 
-overall_gamma <- div_gamma(data_prepare(X), q = c(0, 1, 2))
+overall_gamma <- gamma_only(data_prepare(X), q = c(0, 1, 2))
 stopifnot(
-  identical(unique(overall_gamma$sample), "pool"),
-  all(is.na(overall_gamma$group)),
+  identical(unique(overall_gamma$group), "all"),
   nrow(overall_gamma) == 3L
 )
 
-# Raw pooling must differ from averaging relative abundances when sample totals
-# are unequal.
+# Abundance weighting reproduces raw pooling; equal weighting averages sample
+# compositions before gamma diversity is calculated.
 unequal <- matrix(c(9, 1, 0, 1), nrow = 2, byrow = TRUE)
-unequal_gamma <- div_gamma(
-  data_prepare(unequal, groupby = c("G", "G")),
-  q = c(0, 1, 2)
-)
+unequal_gamma <- gamma_only(data_prepare(unequal), q = c(0, 1, 2))
 if (requireNamespace("vegan", quietly = TRUE)) {
   unequal_pool <- matrix(colSums(unequal), nrow = 1)
   unequal_expected <- c(
@@ -73,12 +62,8 @@ if (requireNamespace("vegan", quietly = TRUE)) {
     tolerance = 1e-12, check.attributes = FALSE
   )))
 
-  equal_gamma <- div_gamma(
-    data_prepare(
-      unequal,
-      groupby = c("G", "G"),
-      weighting = "equal"
-    ),
+  equal_gamma <- gamma_only(
+    data_prepare(unequal, weighting = "equal"),
     q = c(0, 1, 2)
   )
   equal_pool <- matrix(colMeans(unequal / rowSums(unequal)), nrow = 1)

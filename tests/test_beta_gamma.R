@@ -10,15 +10,19 @@ X <- matrix(
   byrow = TRUE,
   dimnames = list(paste0("S", 1:4), paste0("sp", 1:3))
 )
-dat <- data_prepare(X, groupby = c("A", "A", "B", "B"))
-partition <- div_partition(dat, q)
+area <- c("A", "A", "B", "B")
+metadata <- data.frame(
+  area = area,
+  region = c("north", "north", "south", "south"),
+  station = c("one", "one", "two", "two")
+)
+dat <- data_prepare(X, metadata = metadata)
+partition <- div_beta_gamma(dat, q, group_by = "area")
 
 stopifnot(
-  identical(
-    names(partition),
-    c("sample", "group", "date", "x", "y", "scale", "index", "q", "value")
-  ),
+  identical(names(partition), c("group", "scale", "index", "q", "value")),
   identical(unique(partition$scale), c("alpha", "gamma", "beta")),
+  identical(unique(partition$group), c("A", "B")),
   nrow(partition) == 2L * 3L * length(q)
 )
 
@@ -26,9 +30,7 @@ alpha <- partition[partition$scale == "alpha", ]
 gamma <- partition[partition$scale == "gamma", ]
 beta <- partition[partition$scale == "beta", ]
 stopifnot(
-  isTRUE(all.equal(beta$value, gamma$value / alpha$value, tolerance = 1e-12)),
-  isTRUE(all.equal(div_gamma(dat, q)$value, gamma$value, tolerance = 1e-12)),
-  isTRUE(all.equal(div_beta(dat, q)$value, beta$value, tolerance = 1e-12))
+  isTRUE(all.equal(beta$value, gamma$value / alpha$value, tolerance = 1e-12))
 )
 
 manual_hill <- function(p, order) {
@@ -43,7 +45,7 @@ manual_hill <- function(p, order) {
 }
 
 for (group_name in c("A", "B")) {
-  group_matrix <- X[dat$metadata$group == group_name, , drop = FALSE]
+  group_matrix <- X[area == group_name, , drop = FALSE]
   cell_probability <- group_matrix / sum(group_matrix)
   gamma_probability <- colSums(cell_probability)
   n_group_samples <- nrow(group_matrix)
@@ -62,30 +64,37 @@ for (group_name in c("A", "B")) {
 
   stopifnot(
     all.equal(
-      alpha$value[alpha$sample == group_name],
+      alpha$value[alpha$group == group_name],
       expected_alpha,
       tolerance = 1e-12
     ),
     all.equal(
-      gamma$value[gamma$sample == group_name],
+      gamma$value[gamma$group == group_name],
       expected_gamma,
       tolerance = 1e-12
     ),
     all.equal(
-      beta$value[beta$sample == group_name],
+      beta$value[beta$group == group_name],
       expected_gamma / expected_alpha,
       tolerance = 1e-12
     )
   )
 }
 
+overall <- div_beta_gamma(dat, q)
+external <- div_beta_gamma(dat, q, group_by = area)
+multiple <- div_beta_gamma(dat, q, group_by = c("region", "station"))
+stopifnot(
+  identical(unique(overall$group), "all"),
+  nrow(overall) == 3L * length(q),
+  isTRUE(all.equal(external$value, partition$value, tolerance = 1e-12)),
+  identical(unique(multiple$group), c("north.one", "south.two")),
+  isTRUE(all.equal(multiple$value, partition$value, tolerance = 1e-12))
+)
+
 identical_communities <- matrix(c(1, 1, 1, 1), nrow = 2, byrow = TRUE)
-identical_partition <- div_partition(
-  data_prepare(
-    identical_communities,
-    groupby = c("G", "G"),
-    weighting = "equal"
-  ),
+identical_partition <- div_beta_gamma(
+  data_prepare(identical_communities, weighting = "equal"),
   q = c(0, 1, 2)
 )
 stopifnot(
@@ -104,8 +113,8 @@ stopifnot(
 )
 
 disjoint <- diag(2)
-disjoint_partition <- div_partition(
-  data_prepare(disjoint, groupby = c("G", "G"), weighting = "equal"),
+disjoint_partition <- div_beta_gamma(
+  data_prepare(disjoint, weighting = "equal"),
   q = c(0, 1, 2)
 )
 stopifnot(
@@ -123,8 +132,18 @@ stopifnot(
   )
 )
 
+unknown_group_error <- try(div_beta_gamma(dat, group_by = "missing"), silent = TRUE)
+short_group_error <- try(div_beta_gamma(dat, group_by = c("A", "B")), silent = TRUE)
+frame_group_error <- try(div_beta_gamma(dat, group_by = metadata["area"]), silent = TRUE)
+stopifnot(
+  inherits(unknown_group_error, "try-error"),
+  inherits(short_group_error, "try-error"),
+  inherits(frame_group_error, "try-error")
+)
+
 partition_wide <- as_wide(partition)
 stopifnot(
+  identical(names(partition_wide)[1L], "group"),
   nrow(partition_wide) == 2L,
   !"scale" %in% names(partition_wide),
   all(unlist(lapply(

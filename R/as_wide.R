@@ -11,7 +11,8 @@
 #'
 #' @return A wide-format data frame. With multiple scales, `scale`, `index`,
 #'   `q`, and `value` are replaced by numeric value columns. With one scale,
-#'   `scale` remains an identifier column.
+#'   `scale` remains an identifier column. Other identifiers, including
+#'   metadata, `group`, `step`, and `n_samples`, are retained.
 #'
 #' @export
 as_wide <- function(x) {

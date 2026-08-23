@@ -10,26 +10,33 @@ X <- matrix(
 )
 
 dates <- as.Date(c("2001-01-01", "2001-01-02", "2001-01-03"))
-prepared <- data_prepare(
-  X,
-  dates = dates,
-  coords = cbind(x = 1:3, y = 4:6),
-  groupby = c("A", "A", "B")
+metadata <- data.frame(
+  date = dates,
+  x = 1:3,
+  y = 4:6,
+  area = c("A", "A", "B")
 )
+prepared <- data_prepare(X, metadata = metadata)
 
 stopifnot(
   all.equal(unname(rowSums(prepared$relative)), rep(1, 3)),
   identical(prepared$abundance, X * 1),
-  identical(prepared$metadata$date, dates),
+  identical(names(prepared$metadata), names(metadata)),
+  all(vapply(
+    names(metadata),
+    function(name) identical(prepared$metadata[[name]], metadata[[name]]),
+    logical(1)
+  )),
+  identical(prepared$sample_id, rownames(X)),
   identical(prepared$weighting, "abundance"),
-  all.equal(unname(prepared$weights), c(0.5, 0.5, 1))
+  all.equal(unname(prepared$weights), c(4, 4, 2))
 )
 
 alpha <- div_alpha(prepared, q = c(0, 1, 2))
 stopifnot(
   identical(
     names(alpha),
-    c("sample", "group", "date", "x", "y", "scale", "index", "q", "value")
+    c("sample", "date", "x", "y", "area", "scale", "index", "q", "value")
   ),
   nrow(alpha) == 9L,
   all.equal(alpha$value[alpha$sample == "even"], c(4, 4, 4)),
@@ -40,25 +47,31 @@ stopifnot(
 )
 
 empty_error <- try(data_prepare(matrix(0, nrow = 1, ncol = 2)), silent = TRUE)
-stopifnot(inherits(empty_error, "try-error"))
-
-equal <- data_prepare(X, groupby = c("A", "A", "B"), weighting = "equal")
-stopifnot(
-  identical(equal$weighting, "equal"),
-  all.equal(unname(equal$weights), c(0.5, 0.5, 1))
-)
-
-missing_group_error <- try(
-  data_prepare(X, groupby = c("A", NA, "B")),
+metadata_rows_error <- try(
+  data_prepare(X, metadata = metadata[1:2, ]),
   silent = TRUE
 )
-stopifnot(inherits(missing_group_error, "try-error"))
+metadata_name_error <- try(
+  data_prepare(X, metadata = data.frame(value = 1:3)),
+  silent = TRUE
+)
+stopifnot(
+  inherits(empty_error, "try-error"),
+  inherits(metadata_rows_error, "try-error"),
+  inherits(metadata_name_error, "try-error")
+)
+
+equal <- data_prepare(X, metadata = metadata, weighting = "equal")
+stopifnot(
+  identical(equal$weighting, "equal"),
+  all.equal(unname(equal$weights), rep(1, 3))
+)
 
 alpha_wide <- as_wide(alpha)
 stopifnot(
   identical(
     names(alpha_wide),
-    c("sample", "group", "date", "x", "y", "scale",
+    c("sample", "date", "x", "y", "area", "scale",
       "hill_q0", "hill_q1", "hill_q2")
   ),
   nrow(alpha_wide) == nrow(X),

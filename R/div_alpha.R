@@ -13,9 +13,9 @@
 #' @param q Numeric vector of finite diversity orders greater than or equal to
 #'   zero.
 #'
-#' @return A long-format data frame with columns `sample`, `group`, `date`, `x`,
-#'   `y`, `scale`, `index`, `q`, and `value`. For this function, `scale` is
-#'   always `"alpha"`.
+#' @return A long-format data frame containing `sample`, all metadata columns,
+#'   `scale`, `index`, `q`, and `value`. For this function, `scale` is always
+#'   `"alpha"`.
 #'
 #' @references Gotelli, N. J., Chao, A., and Colwell, R. K. (2024).
 #'   Measuring and Estimating Species Richness, Taxonomic and Phylogenetic
@@ -33,13 +33,16 @@ div_alpha <- function(data, q = c(0, 1, 2)) {
   metadata <- data$metadata
   n_q <- length(q)
   q_long <- rep(q, times = nrow(p))
+  metadata_long <- metadata[
+    rep(seq_len(nrow(metadata)), each = n_q),
+    ,
+    drop = FALSE
+  ]
+  rownames(metadata_long) <- NULL
 
   data.frame(
-    sample = rep(metadata$sample, each = n_q),
-    group = rep(metadata$group, each = n_q),
-    date = rep(metadata$date, each = n_q),
-    x = rep(metadata$x, each = n_q),
-    y = rep(metadata$y, each = n_q),
+    sample = rep(data$sample_id, each = n_q),
+    metadata_long,
     scale = rep("alpha", nrow(p) * n_q),
     index = rep("hill", nrow(p) * n_q),
     q = q_long,
