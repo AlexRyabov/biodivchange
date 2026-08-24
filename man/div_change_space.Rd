@@ -30,7 +30,25 @@ div_change_space(
 \item{earth_radius}{Earth radius used for great-circle distances when \code{coord_system = "lonlat"}. The default is the mean Earth radius in kilometres, so geographic distances are returned in kilometres.}
 }
 \value{
-A long-format data frame with columns \code{group}, \code{sample_id1}, \code{sample_id2}, \code{x1}, \code{y1}, \code{x2}, \code{y2}, \code{distance}, \code{index}, \code{q}, and \code{value}. For \code{coord_system = "lonlat"}, \code{x1} and \code{x2} are longitudes and \code{y1} and \code{y2} are latitudes.
+A tidy long-format data frame with columns:
+\describe{
+\item{group}{Group label. When \code{group_by = NULL}, all sample pairs are
+returned as group \code{"all"}.}
+\item{sample_id1}{Identifier of the first sample in the pair.}
+\item{sample_id2}{Identifier of the second sample in the pair.}
+\item{x1, y1}{Coordinates of the first sample. For
+\code{coord_system = "lonlat"}, these are longitude and latitude.}
+\item{x2, y2}{Coordinates of the second sample. For
+\code{coord_system = "lonlat"}, these are longitude and latitude.}
+\item{distance}{Pairwise spatial distance. Planar distances use the input
+coordinate units; longitude-latitude distances use \code{earth_radius}.}
+\item{index}{Change index name, including the selected measure for overlap
+indices, for example \code{"dissim_Uq"} or \code{"sim_Uq"}.}
+\item{q}{Diversity order used by the index.}
+\item{value}{Calculated pairwise similarity or dissimilarity value.}
+\item{S_total, S_common, S_nonshared, S_ext, S_imm}{Optional species
+partitioning columns returned when \code{incl_species_part = TRUE}.}
+}
 }
 \description{
 Calculate pairwise taxonomic change with spatial coordinates and distances attached to each pair. This is a thin wrapper around \code{\link[=div_change]{div_change()}}.

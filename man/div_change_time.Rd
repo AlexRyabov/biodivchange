@@ -24,7 +24,23 @@ div_change_time(
 \item{incl_species_part}{Logical. If \code{TRUE}, include species partitioning in the result: effective total, common, non-shared, extinct, and immigrant species columns when indexes are \code{"SERr"} and \code{"SERa"}.}
 }
 \value{
-A long-format data frame with columns \code{group}, \code{sample_id1}, \code{sample_id2}, \code{time1}, \code{time2}, \code{interval}, \code{index}, \code{q}, and \code{value}. For \code{Date} and \code{POSIXt} times, \code{interval} is measured in days.
+A tidy long-format data frame with columns:
+\describe{
+\item{group}{Group label. When \code{group_by = NULL}, all sample pairs are
+returned as group \code{"all"}.}
+\item{sample_id1}{Identifier of the first sample in the pair.}
+\item{sample_id2}{Identifier of the second sample in the pair.}
+\item{time1}{Observation time of the first sample.}
+\item{time2}{Observation time of the second sample.}
+\item{interval}{Difference \code{time2 - time1}; for \code{Date} and
+\code{POSIXt} inputs, measured in days.}
+\item{index}{Change index name, including the selected measure for overlap
+indices, for example \code{"dissim_Uq"} or \code{"sim_Uq"}.}
+\item{q}{Diversity order used by the index.}
+\item{value}{Calculated pairwise similarity or dissimilarity value.}
+\item{S_total, S_common, S_nonshared, S_ext, S_imm}{Optional species
+partitioning columns returned when \code{incl_species_part = TRUE}.}
+}
 }
 \description{
 Calculate pairwise taxonomic change with observation times attached to each pair. This is a thin wrapper around \code{\link[=div_change]{div_change()}} that resolves a time vector and adds \code{time1}, \code{time2}, and \code{interval} columns.

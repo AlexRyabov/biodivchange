@@ -9,11 +9,17 @@
 #' @param x A long-format biodiversity result containing `index`, `q`, and
 #'   `value` columns.
 #'
-#' @return A wide-format data frame. With multiple scales, `scale`, `index`,
-#'   `q`, and `value` are replaced by numeric value columns. With one scale,
-#'   `scale` remains an identifier column. Other identifiers, including
-#'   metadata, `group`, `step`, and `n_samples`, are retained.
-#'
+#' @return A wide-format data frame with columns:
+#'   \describe{
+#'     \item{identifier columns}{Columns that identify rows in the input, such
+#'       as sample identifiers, metadata columns, `group`, `step`, or
+#'       `n_samples`. With a single diversity scale, `scale` is also retained as
+#'       an identifier column.}
+#'     \item{generated value columns}{Numeric diversity columns generated from
+#'       `index` and `q`, such as `hill_q0` and `hill_q1`. With multiple scales,
+#'       `scale` is included in the generated names, such as `alpha_hill_q1`,
+#'       `beta_hill_q1`, and `gamma_hill_q1`.}
+#'   }
 #' @export
 as_wide <- function(x) {
   if (!is.data.frame(x)) {

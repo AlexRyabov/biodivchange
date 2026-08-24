@@ -21,7 +21,21 @@ div_change(
 \item{group_by}{Optional metadata column name, vector of metadata column names, or external vector with one value per sample. Multiple metadata columns are combined with \code{"."}. Existing metadata names take precedence over interpreting a character vector as external values. When \code{NULL}, all samples form one group. Pairs are calculated only within groups.}
 \item{incl_species_part}{Logical. If \code{TRUE}, include species partitioning in the result: effective total, common, non-shared, extinct, and immigrant species columns when indexes are \code{"SERr"} and \code{"SERa"}.}
 }
-\value{A long-format data frame with columns \code{group}, \code{sample_id1}, \code{sample_id2}, \code{index}, \code{q}, and \code{value}. \code{sample_id1} and \code{sample_id2} are taken from \code{data$sample_id}.}
+\value{
+A tidy long-format data frame with columns:
+\describe{
+\item{group}{Group label. When \code{group_by = NULL}, all sample pairs are
+returned as group \code{"all"}.}
+\item{sample_id1}{Identifier of the first sample in the pair.}
+\item{sample_id2}{Identifier of the second sample in the pair.}
+\item{index}{Change index name, including the selected measure for overlap
+indices, for example \code{"dissim_Uq"} or \code{"sim_Uq"}.}
+\item{q}{Diversity order used by the index.}
+\item{value}{Calculated pairwise similarity or dissimilarity value.}
+\item{S_total, S_common, S_nonshared, S_ext, S_imm}{Optional species
+partitioning columns returned when \code{incl_species_part = TRUE}.}
+}
+}
 \description{Calculates pairwise taxonomic change between samples from a prepared community matrix. Rows are compared as equally weighted assemblages after the row-wise normalisation performed by \code{data_prepare()}.}
 \references{Gotelli NJ, Chao A, and Colwell RK (2024). Measuring and Estimating Species Richness, Taxonomic and Phylogenetic Diversity, and Related Biotic (Dis)similarity Indices From Sampling Data. Encyclopedia of Biodiversity 5, 314-339.
 

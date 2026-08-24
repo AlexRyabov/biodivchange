@@ -14,8 +14,17 @@
 #'   columns are combined with `"."`. Existing metadata names take precedence
 #'   over interpreting a character vector as external values. When `NULL`, all
 #'   samples form one group.
-#' @return A tidy long-format data frame containing `"alpha"`, `"beta"`, and
-#'   `"gamma"` in the `scale` column.
+#' @return A tidy long-format data frame with columns:
+#'   \describe{
+#'     \item{group}{Group label. When `group_by = NULL`, all samples are
+#'       returned as group `"all"`.}
+#'     \item{scale}{Diversity scale; one of `"alpha"`, `"beta"`, or
+#'       `"gamma"`.}
+#'     \item{index}{Diversity index name; currently `"hill"`.}
+#'     \item{q}{Diversity order.}
+#'     \item{value}{Calculated Hill-number diversity value. For `"beta"`, this
+#'       is `gamma / alpha`.}
+#'   }
 #' @export
 div_beta_gamma <- function(data, q = c(0, 1, 2), group_by = NULL) {
   .validate_biodiv_data(data)

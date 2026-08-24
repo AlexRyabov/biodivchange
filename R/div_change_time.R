@@ -10,10 +10,23 @@
 #'   numeric, `Date`, `POSIXt`, or `difftime` values.
 #' @inheritParams div_change
 #'
-#' @return A long-format data frame with columns `group`, `sample_id1`,
-#'   `sample_id2`, `time1`, `time2`, `interval`, `index`, `q`, and `value`.
-#'   For `Date` and `POSIXt` times, `interval` is measured in days.
-#'
+#' @return A tidy long-format data frame with columns:
+#'   \describe{
+#'     \item{group}{Group label. When `group_by = NULL`, all sample pairs are
+#'       returned as group `"all"`.}
+#'     \item{sample_id1}{Identifier of the first sample in the pair.}
+#'     \item{sample_id2}{Identifier of the second sample in the pair.}
+#'     \item{time1}{Observation time of the first sample.}
+#'     \item{time2}{Observation time of the second sample.}
+#'     \item{interval}{Difference `time2 - time1`; for `Date` and `POSIXt`
+#'       inputs, measured in days.}
+#'     \item{index}{Change index name, including the selected measure for
+#'       overlap indices, for example `"dissim_Uq"` or `"sim_Uq"`.}
+#'     \item{q}{Diversity order used by the index.}
+#'     \item{value}{Calculated pairwise similarity or dissimilarity value.}
+#'     \item{S_total, S_common, S_nonshared, S_ext, S_imm}{Optional species
+#'       partitioning columns returned when `incl_species_part = TRUE`.}
+#'   }
 #' @export
 div_change_time <- function(data, time, index = "Uq",
                             q = c(0, 1, 2),

@@ -27,9 +27,19 @@
 #'   in the result: effective total, common, non-shared, extinct, and immigrant
 #'   species columns when indexes are `"SERr"` and `"SERa"`.
 #'
-#' @return A long-format data frame with columns `group`, `sample_id1`,
-#'   `sample_id2`, `index`, `q`, and `value`. `sample_id1` and `sample_id2`
-#'   are taken from `data$sample_id`.
+#' @return A tidy long-format data frame with columns:
+#'   \describe{
+#'     \item{group}{Group label. When `group_by = NULL`, all sample pairs are
+#'       returned as group `"all"`.}
+#'     \item{sample_id1}{Identifier of the first sample in the pair.}
+#'     \item{sample_id2}{Identifier of the second sample in the pair.}
+#'     \item{index}{Change index name, including the selected measure for
+#'       overlap indices, for example `"dissim_Uq"` or `"sim_Uq"`.}
+#'     \item{q}{Diversity order used by the index.}
+#'     \item{value}{Calculated pairwise similarity or dissimilarity value.}
+#'     \item{S_total, S_common, S_nonshared, S_ext, S_imm}{Optional species
+#'       partitioning columns returned when `incl_species_part = TRUE`.}
+#'   }
 #'
 #' @references Gotelli, N. J., Chao, A., and Colwell, R. K. (2024).
 #'   Measuring and Estimating Species Richness, Taxonomic and Phylogenetic
@@ -192,13 +202,19 @@ div_change <- function(data, index = "Uq",
 
 .change_serr_block <- function(p, sample_id, pair_index, measure,
                                incl_species_part, index_order) {
-  richness <- if (incl_species_part) {
-    .change_richness_components(p)
-  } else {
-    .change_richness_core(p)
-  }
+  presence <- p > 0
+  richness <- rowSums(presence)
+  common <- presence %*% t(presence)
+  total <- outer(richness, richness, "+") - common
+  richness_1 <- matrix(rep(richness, nrow(p)), nrow(p), nrow(p),
+                       byrow = FALSE)
+  richness_2 <- matrix(rep(richness, nrow(p)), nrow(p), nrow(p),
+                       byrow = TRUE)
+  extinct <- richness_1 - common
+  immigrant <- richness_2 - common
+  similarity <- common / total
 
-  values <- richness$similarity[pair_index$matrix_index]
+  values <- similarity[pair_index$matrix_index]
   index_name <- "SERr"
   if (measure == "dissimilarity") {
     values <- 1 - values
@@ -215,10 +231,10 @@ div_change <- function(data, index = "Uq",
       .bound_unit_interval(values),
       index_order,
       incl_species_part,
-      richness$total,
-      richness$common,
-      richness$extinct,
-      richness$immigrant
+      total,
+      common,
+      extinct,
+      immigrant
     ))
   }
 
@@ -242,33 +258,18 @@ div_change <- function(data, index = "Uq",
   )
 }
 
-.change_richness_components <- function(p) {
-  core <- .change_richness_core(p)
-  richness_1 <- matrix(
-    rep(core$richness, nrow(p)), nrow(p), nrow(p), byrow = FALSE
-  )
-  richness_2 <- matrix(
-    rep(core$richness, nrow(p)), nrow(p), nrow(p), byrow = TRUE
-  )
-
-  list(
-    total = core$total,
-    common = core$common,
-    extinct = richness_1 - core$common,
-    immigrant = richness_2 - core$common,
-    similarity = core$similarity
-  )
-}
-
 .change_sera_block <- function(p, sample_id, pair_index, measure,
                                incl_species_part, index_order) {
-  sera <- if (incl_species_part) {
-    .change_sera_components(p)
-  } else {
-    .change_sera_core(p)
-  }
+  simpson <- .change_simpson_core(p)
+  s1 <- 1 / simpson$row_1
+  s2 <- 1 / simpson$row_2
+  common <- simpson$overlap / (simpson$row_1 * simpson$row_2)
+  total <- s1 + s2 - common
+  extinct <- s1 - common
+  immigrant <- s2 - common
+  similarity <- common / total
 
-  values <- sera$similarity[pair_index$matrix_index]
+  values <- similarity[pair_index$matrix_index]
   index_name <- "SERa"
   if (measure == "dissimilarity") {
     values <- 1 - values
@@ -285,10 +286,10 @@ div_change <- function(data, index = "Uq",
       .bound_unit_interval(values),
       index_order,
       incl_species_part,
-      sera$total,
-      sera$common,
-      sera$extinct,
-      sera$immigrant
+      total,
+      common,
+      extinct,
+      immigrant
     ))
   }
 
@@ -307,37 +308,9 @@ div_change <- function(data, index = "Uq",
   )
 }
 
-.change_sera_core <- function(p) {
-  simpson <- .change_simpson_core(p)
-  s1 <- 1 / simpson$row_1
-  s2 <- 1 / simpson$row_2
-  common <- simpson$overlap / (simpson$row_1 * simpson$row_2)
-  total <- s1 + s2 - common
-
-  list(
-    total = total,
-    common = common,
-    s1 = s1,
-    s2 = s2,
-    similarity = common / total
-  )
-}
-
-.change_sera_components <- function(p) {
-  core <- .change_sera_core(p)
-
-  list(
-    total = core$total,
-    common = core$common,
-    extinct = core$s1 - core$common,
-    immigrant = core$s2 - core$common,
-    similarity = core$similarity
-  )
-}
-
 .change_u_fixed_block <- function(p, sample_id, pair_index, measure,
                                   incl_species_part, index_order, q) {
-  similarity <- .change_u_alias_similarity(p, q)
+  similarity <- .change_uq_similarity(p, q)
   values <- similarity[pair_index$matrix_index]
   if (measure == "dissimilarity") {
     values <- 1 - values
@@ -379,30 +352,24 @@ div_change <- function(data, index = "Uq",
   )
 }
 
-.change_u_alias_similarity <- function(p, q) {
+.change_uq_similarity <- function(p, q) {
   if (q == 0) {
     return(.change_richness_core(p)$similarity)
   }
   if (q == 1) {
-    return(.change_uq_similarity(p, q))
-  }
-  .change_u2_similarity(p)
-}
-
-.change_uq_similarity <- function(p, q) {
-  beta <- .change_pair_beta(p, q)
-  if (q == 1) {
+    beta <- .change_pair_beta(p, q)
     return(.bound_unit_interval(1 - log(beta) / log(2)))
   }
+  if (q == 2) {
+    simpson <- .change_simpson_core(p)
+    similarity <- 4 * simpson$overlap /
+      (simpson$row_1 + simpson$row_2 + 2 * simpson$overlap)
+    return(.bound_unit_interval(similarity))
+  }
+
+  beta <- .change_pair_beta(p, q)
   non_overlap <- (beta^(q - 1) - 1) / (2^(q - 1) - 1)
   .bound_unit_interval(1 - non_overlap)
-}
-
-.change_u2_similarity <- function(p) {
-  simpson <- .change_simpson_core(p)
-  similarity <- 4 * simpson$overlap /
-    (simpson$row_1 + simpson$row_2 + 2 * simpson$overlap)
-  .bound_unit_interval(similarity)
 }
 
 .change_pair_beta <- function(p, q) {

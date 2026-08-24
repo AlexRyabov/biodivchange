@@ -17,11 +17,25 @@
 #'   kilometres, so geographic distances are returned in kilometres.
 #' @inheritParams div_change
 #'
-#' @return A long-format data frame with columns `group`, `sample_id1`,
-#'   `sample_id2`, `x1`, `y1`, `x2`, `y2`, `distance`, `index`, `q`, and
-#'   `value`. For `coord_system = "lonlat"`, `x1` and `x2` are longitudes and
-#'   `y1` and `y2` are latitudes.
-#'
+#' @return A tidy long-format data frame with columns:
+#'   \describe{
+#'     \item{group}{Group label. When `group_by = NULL`, all sample pairs are
+#'       returned as group `"all"`.}
+#'     \item{sample_id1}{Identifier of the first sample in the pair.}
+#'     \item{sample_id2}{Identifier of the second sample in the pair.}
+#'     \item{x1, y1}{Coordinates of the first sample. For
+#'       `coord_system = "lonlat"`, these are longitude and latitude.}
+#'     \item{x2, y2}{Coordinates of the second sample. For
+#'       `coord_system = "lonlat"`, these are longitude and latitude.}
+#'     \item{distance}{Pairwise spatial distance. Planar distances use the input
+#'       coordinate units; longitude-latitude distances use `earth_radius`.}
+#'     \item{index}{Change index name, including the selected measure for
+#'       overlap indices, for example `"dissim_Uq"` or `"sim_Uq"`.}
+#'     \item{q}{Diversity order used by the index.}
+#'     \item{value}{Calculated pairwise similarity or dissimilarity value.}
+#'     \item{S_total, S_common, S_nonshared, S_ext, S_imm}{Optional species
+#'       partitioning columns returned when `incl_species_part = TRUE`.}
+#'   }
 #' @export
 div_change_space <- function(data, x_or_long, y_or_lat, coord_system,
                              index = "Uq",

@@ -79,19 +79,19 @@ div_alpha(dat, q = c(0, 1, 2))
 ```
 
 ```text
-   sample station year scale index q    value
-1      S1       A 2001 alpha  hill 0 3.000000
-2      S1       A 2001 alpha  hill 1 2.600490
-3      S1       A 2001 alpha  hill 2 2.333333
-4      S2       A 2002 alpha  hill 0 4.000000
-5      S2       A 2002 alpha  hill 1 3.585989
-6      S2       A 2002 alpha  hill 2 3.266667
-7      S3       B 2001 alpha  hill 0 4.000000
-8      S3       B 2001 alpha  hill 1 3.369922
-9      S3       B 2001 alpha  hill 2 3.000000
-10     S4       B 2002 alpha  hill 0 3.000000
-11     S4       B 2002 alpha  hill 1 2.749459
-12     S4       B 2002 alpha  hill 2 2.571429
+   sample scale index q    value
+1      S1 alpha  hill 0 3.000000
+2      S1 alpha  hill 1 2.600490
+3      S1 alpha  hill 2 2.333333
+4      S2 alpha  hill 0 4.000000
+5      S2 alpha  hill 1 3.585989
+6      S2 alpha  hill 2 3.266667
+7      S3 alpha  hill 0 4.000000
+8      S3 alpha  hill 1 3.369922
+9      S3 alpha  hill 2 3.000000
+10     S4 alpha  hill 0 3.000000
+11     S4 alpha  hill 1 2.749459
+12     S4 alpha  hill 2 2.571429
 ```
 
 Without `group_by`, `div_beta_gamma()` treats all samples as one pool. It
@@ -205,9 +205,9 @@ as_wide(div_alpha(dat, q = c(0, 0.5, 1, 2)))
 ```
 
 ```text
-  sample station year scale hill_q0 hill_q0.5  hill_q1  hill_q2
-1     S1       A 2001 alpha       3  2.783612 2.600490 2.333333
-2     S2       A 2002 alpha       4  3.783434 3.585989 3.266667
-3     S3       B 2001 alpha       4  3.650712 3.369922 3.000000
-4     S4       B 2002 alpha       3  2.865251 2.749459 2.571429
+  sample scale hill_q0 hill_q0.5  hill_q1  hill_q2
+1     S1 alpha       3  2.783612 2.600490 2.333333
+2     S2 alpha       4  3.783434 3.585989 3.266667
+3     S3 alpha       4  3.650712 3.369922 3.000000
+4     S4 alpha       3  2.865251 2.749459 2.571429
 ```

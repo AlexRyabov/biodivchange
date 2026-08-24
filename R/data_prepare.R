@@ -19,8 +19,18 @@
 #' @param weighting Weight basis used when samples are pooled:
 #'   `"equal"` (default) uses ones; `"abundance"` uses row sums of `X`.
 #'
-#' @return An object of class `biodiv_data` containing `abundance`, `relative`,
-#'   `weights`, `weighting`, `sample_id`, and `metadata`.
+#' @return An object of class `biodiv_data` with components:
+#'   \describe{
+#'     \item{abundance}{Original abundance matrix with validated sample and
+#'       taxon names.}
+#'     \item{relative}{Row-normalised relative-abundance matrix.}
+#'     \item{weights}{Grouping-independent weight basis used by partitioning
+#'       functions.}
+#'     \item{weighting}{Weighting mode used to create `weights`; either
+#'       `"equal"` or `"abundance"`.}
+#'     \item{sample_id}{Unique sample identifiers.}
+#'     \item{metadata}{Sample metadata with one row per sample.}
+#'   }
 #' @export
 data_prepare <- function(X, sample_id = NULL, metadata = NULL,
                          na_action = c("error", "zero"),

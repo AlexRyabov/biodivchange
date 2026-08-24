@@ -36,7 +36,7 @@ alpha <- div_alpha(prepared, q = c(0, 1, 2))
 stopifnot(
   identical(
     names(alpha),
-    c("sample", "date", "x", "y", "area", "scale", "index", "q", "value")
+    c("sample", "scale", "index", "q", "value")
   ),
   nrow(alpha) == 9L,
   all.equal(alpha$value[alpha$sample == "even"], c(4, 4, 4)),
@@ -74,8 +74,7 @@ alpha_wide <- as_wide(alpha)
 stopifnot(
   identical(
     names(alpha_wide),
-    c("sample", "date", "x", "y", "area", "scale",
-      "hill_q0", "hill_q1", "hill_q2")
+    c("sample", "scale", "hill_q0", "hill_q1", "hill_q2")
   ),
   nrow(alpha_wide) == nrow(X),
   all.equal(alpha_wide$hill_q0, c(4, 1, 2)),

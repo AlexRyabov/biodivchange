@@ -23,8 +23,7 @@ stopifnot(
   nrow(profile) == nrow(X),
   identical(
     names(profile),
-    c("sample", "date", "area", "scale",
-      "hill_q0", "hill_q0.25", "hill_q0.5", "hill_q0.75",
+    c("sample", "scale", "hill_q0", "hill_q0.25", "hill_q0.5", "hill_q0.75",
       "hill_q1", "hill_q1.25", "hill_q1.5", "hill_q1.75", "hill_q2")
   ),
   all.equal(profile$hill_q0, c(4, 1, 2)),
@@ -40,7 +39,6 @@ stopifnot(
   identical(custom_profile, expected_custom),
   identical(
     names(custom_profile),
-    c("sample", "date", "area", "scale",
-      "hill_q0", "hill_q0.5", "hill_q1", "hill_q2")
+    c("sample", "scale", "hill_q0", "hill_q0.5", "hill_q1", "hill_q2")
   )
 )

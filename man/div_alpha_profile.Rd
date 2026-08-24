@@ -10,9 +10,16 @@ div_alpha_profile(data, q = seq(0, 2, by = 0.25))
 zero. Defaults to \code{seq(0, 2, by = 0.25)}.}
 }
 \value{
-A wide-format data frame containing \code{sample}, all metadata columns,
-\code{scale}, and one numeric column per requested diversity order, named
-\code{hill_q<q>}.
+A wide-format data frame with columns:
+\describe{
+\item{sample}{Sample identifier.}
+\item{metadata columns}{All metadata columns supplied to
+\code{data_prepare()}.}
+\item{scale}{Diversity scale; always \code{"alpha"} for
+\code{div_alpha_profile()}.}
+\item{generated value columns}{Numeric Hill-number diversity columns, one for
+each requested diversity order, named \code{hill_q<q>}.}
+}
 }
 \description{
 Calculate sample-level Hill-number alpha diversity for a sequence of

@@ -19,9 +19,21 @@
 #'   columns are combined with `"."`. Existing metadata names take precedence
 #'   over interpreting a character vector as external values. When `NULL`, all
 #'   samples form one group.
-#' @return A tidy long-format data frame containing cumulative `"alpha"`,
-#'   `"beta"`, and `"gamma"` values. The `step` column is the current
-#'   accumulation value and `n_samples` is the number of included samples.
+#' @return A tidy long-format data frame with columns:
+#'   \describe{
+#'     \item{group}{Group label. When `group_by = NULL`, all samples are
+#'       returned as group `"all"`.}
+#'     \item{step}{Current accumulation value from `cumulate_by`. The column
+#'       preserves the type of `cumulate_by`.}
+#'     \item{scale}{Diversity scale; one of `"alpha"`, `"beta"`, or
+#'       `"gamma"`.}
+#'     \item{index}{Diversity index name; currently `"hill"`.}
+#'     \item{q}{Diversity order.}
+#'     \item{value}{Calculated cumulative Hill-number diversity value. For
+#'       `"beta"`, this is `gamma / alpha`.}
+#'     \item{n_samples}{Number of samples included up to and including the
+#'       current step.}
+#'   }
 #' @export
 div_beta_gamma_cum <- function(data, cumulate_by, q = c(0, 1, 2),
                                group_by = NULL) {

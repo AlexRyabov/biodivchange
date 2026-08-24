@@ -8,7 +8,16 @@ div_alpha(data, q = c(0, 1, 2))
 \item{data}{A \code{biodiv_data} object returned by \code{data_prepare()}.}
 \item{q}{Finite numeric diversity orders greater than or equal to zero.}
 }
-\value{A tidy long-format data frame containing sample identifiers, all metadata columns, and Hill-number values. The \code{scale} column is always \code{"alpha"}.}
+\value{
+A tidy long-format data frame with columns:
+\describe{
+\item{sample}{Sample identifier.}
+\item{scale}{Diversity scale; always \code{"alpha"} for \code{div_alpha()}.}
+\item{index}{Diversity index name; currently \code{"hill"}.}
+\item{q}{Diversity order.}
+\item{value}{Calculated Hill-number diversity value.}
+}
+}
 \description{
 Calculates observed Hill numbers independently for every sample using matrix operations.
 }
