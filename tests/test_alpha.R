@@ -28,8 +28,8 @@ stopifnot(
     logical(1)
   )),
   identical(prepared$sample_id, rownames(X)),
-  identical(prepared$weighting, "abundance"),
-  all.equal(unname(prepared$weights), c(4, 4, 2))
+  identical(prepared$weighting, "equal"),
+  all.equal(unname(prepared$weights), rep(1, 3))
 )
 
 alpha <- div_alpha(prepared, q = c(0, 1, 2))
@@ -62,9 +62,12 @@ stopifnot(
 )
 
 equal <- data_prepare(X, metadata = metadata, weighting = "equal")
+abundance <- data_prepare(X, metadata = metadata, weighting = "abundance")
 stopifnot(
   identical(equal$weighting, "equal"),
-  all.equal(unname(equal$weights), rep(1, 3))
+  all.equal(unname(equal$weights), rep(1, 3)),
+  identical(abundance$weighting, "abundance"),
+  all.equal(unname(abundance$weights), c(4, 4, 2))
 )
 
 alpha_wide <- as_wide(alpha)

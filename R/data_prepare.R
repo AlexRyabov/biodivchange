@@ -2,8 +2,8 @@
 #'
 #' Validate a community matrix, calculate row-wise relative abundances, and
 #' define a grouping-independent weight basis for reuse by biodiversity
-#' functions. With abundance weighting, the basis is the sample total. With
-#' equal weighting, the basis is one for every sample.
+#' functions. With equal weighting, the basis is one for every sample. With
+#' abundance weighting, the basis is the sample total.
 #'
 #' @param X Numeric matrix or data frame. Rows are samples or communities,
 #'   columns are species or taxa, and values are non-negative abundances,
@@ -17,14 +17,14 @@
 #' @param na_action How missing values in `X` are handled: `"error"` (default)
 #'   or `"zero"`.
 #' @param weighting Weight basis used when samples are pooled:
-#'   `"abundance"` (default) uses row sums of `X`; `"equal"` uses ones.
+#'   `"equal"` (default) uses ones; `"abundance"` uses row sums of `X`.
 #'
 #' @return An object of class `biodiv_data` containing `abundance`, `relative`,
 #'   `weights`, `weighting`, `sample_id`, and `metadata`.
 #' @export
 data_prepare <- function(X, sample_id = NULL, metadata = NULL,
                          na_action = c("error", "zero"),
-                         weighting = c("abundance", "equal")) {
+                         weighting = c("equal", "abundance")) {
   na_action <- match.arg(na_action)
   weighting <- match.arg(weighting)
 

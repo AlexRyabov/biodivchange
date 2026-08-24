@@ -20,7 +20,7 @@
 #'   over interpreting a character vector as external values. When `NULL`, all
 #'   samples form one group.
 #' @return A tidy long-format data frame containing cumulative `"alpha"`,
-#'   `"gamma"`, and `"beta"` values. The `step` column is the current
+#'   `"beta"`, and `"gamma"` values. The `step` column is the current
 #'   accumulation value and `n_samples` is the number of included samples.
 #' @export
 div_beta_gamma_cum <- function(data, cumulate_by, q = c(0, 1, 2),
@@ -45,11 +45,11 @@ div_beta_gamma_cum <- function(data, cumulate_by, q = c(0, 1, 2),
 
     n_steps <- length(cumulative$steps)
     n_q <- length(q)
-    scales <- c("alpha", "gamma", "beta")
+    scales <- c("alpha", "beta", "gamma")
     values <- as.vector(t(cbind(
       cumulative$alpha,
-      cumulative$gamma,
-      cumulative$beta
+      cumulative$beta,
+      cumulative$gamma
     )))
 
     data.frame(

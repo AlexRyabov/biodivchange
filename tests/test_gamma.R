@@ -23,9 +23,10 @@ stopifnot(
   identical(unique(gamma$scale), "gamma")
 )
 
+relative <- X / rowSums(X)
 pooled <- rbind(
-  A = colSums(X[c("even", "single"), , drop = FALSE]),
-  B = colSums(X["two", , drop = FALSE])
+  A = colMeans(relative[c("even", "single"), , drop = FALSE]),
+  B = relative["two", , drop = FALSE]
 )
 if (requireNamespace("vegan", quietly = TRUE)) {
   expected_gamma <- cbind(
@@ -51,7 +52,7 @@ stopifnot(
 unequal <- matrix(c(9, 1, 0, 1), nrow = 2, byrow = TRUE)
 unequal_gamma <- gamma_only(data_prepare(unequal), q = c(0, 1, 2))
 if (requireNamespace("vegan", quietly = TRUE)) {
-  unequal_pool <- matrix(colSums(unequal), nrow = 1)
+  unequal_pool <- matrix(colMeans(unequal / rowSums(unequal)), nrow = 1)
   unequal_expected <- c(
     vegan::specnumber(unequal_pool),
     exp(vegan::diversity(unequal_pool, index = "shannon")),
@@ -62,22 +63,22 @@ if (requireNamespace("vegan", quietly = TRUE)) {
     tolerance = 1e-12, check.attributes = FALSE
   )))
 
-  equal_gamma <- gamma_only(
-    data_prepare(unequal, weighting = "equal"),
+  abundance_gamma <- gamma_only(
+    data_prepare(unequal, weighting = "abundance"),
     q = c(0, 1, 2)
   )
-  equal_pool <- matrix(colMeans(unequal / rowSums(unequal)), nrow = 1)
-  equal_expected <- c(
-    vegan::specnumber(equal_pool),
-    exp(vegan::diversity(equal_pool, index = "shannon")),
-    vegan::diversity(equal_pool, index = "invsimpson")
+  abundance_pool <- matrix(colSums(unequal), nrow = 1)
+  abundance_expected <- c(
+    vegan::specnumber(abundance_pool),
+    exp(vegan::diversity(abundance_pool, index = "shannon")),
+    vegan::diversity(abundance_pool, index = "invsimpson")
   )
   stopifnot(
     isTRUE(all.equal(
-      equal_gamma$value, equal_expected,
+      abundance_gamma$value, abundance_expected,
       tolerance = 1e-12, check.attributes = FALSE
     )),
-    !isTRUE(all.equal(equal_gamma$value, unequal_gamma$value))
+    !isTRUE(all.equal(abundance_gamma$value, unequal_gamma$value))
   )
 }
 

@@ -29,7 +29,7 @@ for (weighting in c("abundance", "equal")) {
     identical(unique(cumulative$group), "all"),
     inherits(cumulative$step, "Date"),
     identical(unique(cumulative$step), accumulation_dates),
-    identical(unique(cumulative$scale), c("alpha", "gamma", "beta")),
+    identical(unique(cumulative$scale), c("alpha", "beta", "gamma")),
     nrow(cumulative) == length(accumulation_dates) * 3L * length(q),
     all(cumulative$n_samples[cumulative$step == accumulation_dates[1L]] == 2L)
   )
@@ -42,7 +42,7 @@ for (weighting in c("abundance", "equal")) {
     )
     observed <- cumulative[cumulative$step == current_date, ]
 
-    for (scale_name in c("alpha", "gamma", "beta")) {
+    for (scale_name in c("alpha", "beta", "gamma")) {
       stopifnot(isTRUE(all.equal(
         observed$value[observed$scale == scale_name],
         reference$value[reference$scale == scale_name],

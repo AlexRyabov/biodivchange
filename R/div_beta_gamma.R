@@ -14,8 +14,8 @@
 #'   columns are combined with `"."`. Existing metadata names take precedence
 #'   over interpreting a character vector as external values. When `NULL`, all
 #'   samples form one group.
-#' @return A tidy long-format data frame containing `"alpha"`, `"gamma"`, and
-#'   `"beta"` in the `scale` column.
+#' @return A tidy long-format data frame containing `"alpha"`, `"beta"`, and
+#'   `"gamma"` in the `scale` column.
 #' @export
 div_beta_gamma <- function(data, q = c(0, 1, 2), group_by = NULL) {
   .validate_biodiv_data(data)
@@ -26,7 +26,7 @@ div_beta_gamma <- function(data, q = c(0, 1, 2), group_by = NULL) {
   .partition_long(
     data,
     q,
-    c("alpha", "gamma", "beta"),
+    c("alpha", "beta", "gamma"),
     groups,
     weights
   )

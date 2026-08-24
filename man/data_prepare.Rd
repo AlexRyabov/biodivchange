@@ -7,7 +7,7 @@ data_prepare(
   sample_id = NULL,
   metadata = NULL,
   na_action = c("error", "zero"),
-  weighting = c("abundance", "equal")
+  weighting = c("equal", "abundance")
 )
 }
 \arguments{
@@ -15,7 +15,7 @@ data_prepare(
 \item{sample_id}{Optional unique sample identifiers.}
 \item{metadata}{Optional data frame or matrix with one row per row of \code{X}. Rows are matched by position. All columns are retained without renaming.}
 \item{na_action}{Either \code{"error"} or \code{"zero"}.}
-\item{weighting}{Grouping-independent weight basis: \code{"abundance"} uses sample totals; \code{"equal"} uses ones.}
+\item{weighting}{Grouping-independent weight basis: \code{"equal"} uses ones; \code{"abundance"} uses sample totals.}
 }
 \value{A \code{biodiv_data} object containing original and relative abundances, the weight basis, weighting mode, sample identifiers, and metadata.}
 \description{

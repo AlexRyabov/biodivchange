@@ -18,7 +18,7 @@ prepared <- data_prepare(
   as.matrix(X),
   sample_id = meta$sample,
   metadata = meta[c("subplot", "year")],
-  weighting = "abundance"
+  weighting = "equal"
 )
 
 # q = 1 gives one cumulative trajectory per subplot in each diversity panel.
@@ -94,15 +94,16 @@ for (subplot in unique(as.character(meta$subplot))) {
   for (current_year in subplot_years) {
     interval_rows <- subplot_rows[meta$year[subplot_rows] <= current_year]
     interval_X <- as.matrix(X[interval_rows, , drop = FALSE])
+    interval_p <- sweep(interval_X, 1L, rowSums(interval_X), "/")
     n_interval_samples <- nrow(interval_X)
 
-    alpha_vegan <- as.numeric(renyi(
-      matrix(as.numeric(interval_X), nrow = 1L),
+    alpha_vegan <- exp(mean(as.numeric(renyi(
+      interval_X,
       scales = 1,
-      hill = TRUE
-    )) / n_interval_samples
+      hill = FALSE
+    ))))
     gamma_vegan <- as.numeric(renyi(
-      matrix(colSums(interval_X), nrow = 1L),
+      matrix(colMeans(interval_p), nrow = 1L),
       scales = 1,
       hill = TRUE
     ))

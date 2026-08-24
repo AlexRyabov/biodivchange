@@ -21,7 +21,7 @@ partition <- div_beta_gamma(dat, q, group_by = "area")
 
 stopifnot(
   identical(names(partition), c("group", "scale", "index", "q", "value")),
-  identical(unique(partition$scale), c("alpha", "gamma", "beta")),
+  identical(unique(partition$scale), c("alpha", "beta", "gamma")),
   identical(unique(partition$group), c("A", "B")),
   nrow(partition) == 2L * 3L * length(q)
 )
@@ -44,16 +44,28 @@ manual_hill <- function(p, order) {
   sum(p^order)^(1 / (1 - order))
 }
 
+manual_equal_alpha <- function(p, order) {
+  n <- nrow(p)
+  if (order == 0) {
+    return(mean(rowSums(p > 0)))
+  }
+  if (order == 1) {
+    positive <- p > 0
+    p_log_p <- matrix(0, nrow = nrow(p), ncol = ncol(p))
+    p_log_p[positive] <- p[positive] * log(p[positive])
+    return(exp(-mean(rowSums(p_log_p))))
+  }
+  (sum((1 / n)^order * rowSums(p^order)))^(1 / (1 - order)) / n
+}
+
 for (group_name in c("A", "B")) {
   group_matrix <- X[area == group_name, , drop = FALSE]
-  cell_probability <- group_matrix / sum(group_matrix)
-  gamma_probability <- colSums(cell_probability)
-  n_group_samples <- nrow(group_matrix)
+  group_relative <- group_matrix / rowSums(group_matrix)
+  gamma_probability <- colMeans(group_relative)
 
   expected_alpha <- vapply(
     q,
-    function(order) manual_hill(as.vector(cell_probability), order) /
-      n_group_samples,
+    function(order) manual_equal_alpha(group_relative, order),
     numeric(1)
   )
   expected_gamma <- vapply(

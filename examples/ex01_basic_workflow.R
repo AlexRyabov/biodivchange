@@ -18,14 +18,15 @@ meta <- meta[match(rownames(X), meta$sample), , drop = FALSE]
 
 # data_prepare() validates the input, calculates within-sample relative
 # abundances, metadata, and a grouping-independent weight basis. With
-# "abundance", the basis is the sample total; use "equal" for a basis of one.
+# "equal", every sample has the same basis; use "abundance" when sample totals
+# should weight pooled diversity.
 # Diversity functions normalise these weights within groups selected at call
 # time. The weights do not affect sample-level alpha diversity.
 prepared <- data_prepare(
   as.matrix(X),
   sample_id = meta$sample,
   metadata = meta[c("subplot", "year")],
-  weighting = "abundance"
+  weighting = "equal"
 )
 
 # The returned biodiv_data object retains abundance, relative abundance,
