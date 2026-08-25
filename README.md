@@ -211,3 +211,9 @@ as_wide(div_alpha(dat, q = c(0, 0.5, 1, 2)))
 3     S3 alpha       4  3.650712 3.369922 3.000000
 4     S4 alpha       3  2.865251 2.749459 2.571429
 ```
+
+## Short package overview
+
+For a short description of the package, its main workflow, function signatures,
+and example output tables, see
+[biodivchange_package_brief.md](biodivchange_package_brief.md).
