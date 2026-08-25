@@ -23,6 +23,13 @@ Then load the package:
 ```r
 library(biodivchange)
 ```
+## Short description
+
+The package provides matrix-based functions for calculating alpha, beta, and gamma diversity, as well as biodiversity change through time and across space.
+
+The basic workflow is standardized. First, the community matrix and metadata are passed to `data_prepare()`. This function validates the data, normalizes the abundance matrix by sample, stores sample metadata, and defines the weighting scheme. All subsequent functions then work with this prepared `biodiv_data` object. This makes the workflow convenient because data preparation and option selection are handled once, and the same object can be reused by all other functions.
+
+Most functions return a data frame in long format. This format is convenient for saving, filtering, joining, and combining results across different analyses. If a wide table is more convenient, `as_wide()` converts the output so that different diversity indices and `q` values become separate columns.
 
 ## Example
 
