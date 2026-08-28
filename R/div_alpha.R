@@ -4,7 +4,7 @@
 #' species abundances `p`, the Hill number is
 #' `(sum(p^q))^(1 / (1 - q))`; the analytic limit at `q = 1` is
 #' `exp(-sum(p * log(p)))`. Thus `q = 0`, `q = 1`, and `q = 2` are species
-#' richness, exponential Shannon diversity, and inverse Simpson concentration.
+#' richness, exponential Shannon diversity, and inverse Simpson index
 #'
 #' Calculations use the relative-abundance matrix prepared once by
 #' [data_prepare()]. There is no loop over samples or taxa.
