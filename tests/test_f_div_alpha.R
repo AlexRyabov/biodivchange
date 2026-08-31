@@ -158,6 +158,8 @@ if (requireNamespace(c("mFD"), quietly = TRUE)) {
 }
 
 
+
+
 zero_tau_error <- try(f_div_alpha(data = prepared, d = Sf, q = c(0, 1, 2), tau = 0), silent = TRUE)
 
 rownames(Sf) <- c("Sp5", "Sp6", "Sp7", "Sp8")
