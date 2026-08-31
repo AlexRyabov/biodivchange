@@ -21,7 +21,7 @@
   }
   if (!is.character(tau) && (!is.numeric(tau) || length(tau) != 1L || is.na(tau) ||
       !is.finite(tau) || tau <= 0)) {
-    .stop_bad("tau must be a positive number larger than 0.")
+    .stop_bad("tau must be a positive number larger than 0")
   }
   ifelse(is.character(tau), tau, as.numeric(tau))
 }
