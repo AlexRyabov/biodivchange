@@ -1,10 +1,6 @@
 #' Sample level functional alpha diversity
 #' 
-#' Calculate observed functional Hill numbers independently for every sample. For relative
-#' species abundances `p`, the Hill number is
-#' `(sum(p^q))^(1 / (1 - q))`; the analytic limit at `q = 1` is
-#' `exp(-sum(p * log(p)))`. Thus `q = 0`, `q = 1`, and `q = 2` are species
-#' richness, exponential Shannon diversity, and inverse Simpson index
+#' Calculate observed functional Hill numbers independently for every sample. For species relative abundances `p`, relative attribute abundances `ar`, and attribute contributions `v = p / ar`, functional Hill numbers are calculated following the attribute-diversity framework of Chao et al. (2019). For `q != 1`, functional diversity is `(sum(v * ar^q))^(1 / (1 - q))`, equivalently `(sum(p * ar^(q - 1)))^(1 / (1 - q))`; the analytic limit at `q = 1` is `exp(-sum(p * log(ar)))`. Thus `q = 0` is functional richness (`sum(v)`), `q = 1` is the exponential of the abundance-weighted mean log relative attribute abundance, and `q = 2` is the inverse abundance-weighted mean relative attribute abundance. If all species are functionally distinct, these reduce to species richness (in case of presence/absence data, see details), exponential Shannon diversity, and the inverse Simpson index, respectively.
 #'
 #' Calculations use the relative-abundance matrix prepared once by
 #' [data_prepare()]. There is no loop over samples or taxa.
@@ -12,6 +8,8 @@
 #' A functional distance matrix `d` is used to calculate the contribution of each species to the functional diversity of each sample. The distance matrix is truncated at a threshold `tau`, which can be specified as a positive number or as "mean", "min", or "max" to use the mean, minimum, or maximum of the non-diagonal elements of `d`, respectively. 
 #' 
 #' For tau = "mean", the mean is calculated as the weighted mean of the pairwise distances, weighted by the relative abundances of the species in each sample. This is equivalent to the mean distance between two randomly selected individuals from the sample (as per Chao et al., 2019).
+#' 
+#' NB Note that even with q = 0, weights of species are still accounted for in the calculation of functional diversity, so the functional diversity at q = 0 may not equal the species richness of the sample. If the goal is to compute a richness-like index (i.e. accounting only for distance between species present), function [f_div_alpha()] should be applied to species occurrence data (i.e. presence/absence data) rather than abundance data.
 #' 
 #' @param data A `biodiv_data` object returned by [data_prepare()].
 #' @param d A square distance matrix of pairwise functional distances between species. The row and column names must match the column names of the abundance matrix in `data`.
@@ -74,7 +72,7 @@ f_div_alpha <- function(data, d, q = c(0, 1, 2), tau = "mean") {
   data.frame(
     sample = rep(data$sample_id, each = n_q),
     scale = rep("alpha", nrow(p) * n_q),
-    index = rep("functional hill", nrow(p) * n_q),
+    index = rep("functional_hill", nrow(p) * n_q),
     q = q_long,
     tau = rep(tau_input, nrow(p) * n_q),
     tau_value = rep(tau, nrow(p) * n_q),
