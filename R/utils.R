@@ -35,6 +35,7 @@
   if (!is.matrix(d) || nrow(d) != ncol(d)) {
     .stop_bad("d must be a square distance matrix.")
   }
+  as.matrix(d)
 }
 
 .validate_biodiv_data <- function(data) {
