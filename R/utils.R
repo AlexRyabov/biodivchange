@@ -13,6 +13,30 @@
   as.numeric(q)
 }
 
+.validate_tau <- function(tau) {
+  if (is.character(tau)) {
+    if(tau != "mean" && tau != "min" && tau != "max") {
+      .stop_bad("tau must be a positive number or one of 'mean', 'min', 'max'")
+    }
+  }
+  if (!is.character(tau) && (!is.numeric(tau) || length(tau) != 1L || is.na(tau) ||
+      !is.finite(tau) || tau < 0)) {
+    .stop_bad("tau must be a positive number.")
+  }
+  if(is.numeric(tau)){
+  as.numeric(tau)
+  }
+  if(is.character(tau)){
+    tau
+  }
+}
+
+.validate_d <- function(d) {
+  if (!is.matrix(d) || nrow(d) != ncol(d)) {
+    .stop_bad("d must be a square distance matrix.")
+  }
+}
+
 .validate_biodiv_data <- function(data) {
   if (!inherits(data, "biodiv_data")) {
     .stop_bad("`data` must be an object returned by `data_prepare()`.")
@@ -156,3 +180,4 @@
 .not_implemented <- function(name) {
   .stop_bad(sprintf("`%s()` is part of the package skeleton but is not implemented yet.", name))
 }
+  
