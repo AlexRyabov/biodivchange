@@ -1,0 +1,204 @@
+#' Sample level functional alpha diversity
+#' 
+#' Calculate observed functional Hill numbers independently for every sample. For relative
+#' species abundances `p`, the Hill number is
+#' `(sum(p^q))^(1 / (1 - q))`; the analytic limit at `q = 1` is
+#' `exp(-sum(p * log(p)))`. Thus `q = 0`, `q = 1`, and `q = 2` are species
+#' richness, exponential Shannon diversity, and inverse Simpson index
+#'
+#' Calculations use the relative-abundance matrix prepared once by
+#' [data_prepare()]. There is no loop over samples or taxa.
+#' 
+#' A functional distance matrix `d` is used to calculate the contribution of each species to the functional diversity of each sample. The distance matrix is truncated at a threshold `tau`, which can be specified as a positive number or as "mean", "min", or "max" to use the mean, minimum, or maximum of the non-diagonal elements of `d`, respectively. 
+#' 
+#' For tau = "mean", the mean is calculated as the weighted mean of the pairwise distances, weighted by the relative abundances of the species in each sample. This is equivalent to the mean distance between two randomly selected individuals from the sample (as per Chao et al., 2019).
+#' 
+#' @param data A `biodiv_data` object returned by [data_prepare()].
+#' @param d A square distance matrix of pairwise functional distances between species. The row and column names must match the column names of the abundance matrix in `data`.
+#' @param q Numeric vector of finite diversity orders greater than or equal to
+#'   zero.
+#' @param tau A positive number or one of "mean", "min", or "max". If a number, it is the threshold for truncating the distance matrix. If "mean", "min", or "max", the threshold is set to the mean, minimum, or maximum of the non-diagonal elements of `d`, respectively.
+#'
+#' @returns A tidy long-format data frame with columns:
+#'   \describe{
+#'     \item{sample}{Sample identifier.}
+#'     \item{scale}{Diversity scale; always `"alpha"` for `div_alpha()`.}
+#'     \item{index}{Diversity index name; currently `"functional hill"`.}
+#'     \item{q}{Diversity order.}
+#'     \item{tau}{The threshold used for truncating the distance matrix as inputted by the user.}
+#'     \item{tau_value}{The actual value of the threshold used for truncating the distance matrix.}
+#'     \item{value}{Calculated Hill-number diversity value.}
+#'   }
+#'
+#' @references Gotelli, N. J., Chao, A., and Colwell, R. K. (2024).
+#'   Measuring and Estimating Species Richness, Taxonomic and Phylogenetic
+#'   Diversity, and Related Biotic (Dis)similarity Indices From Sampling Data.
+#'   Encyclopedia of Biodiversity, 3rd edition, 5, 314-339.
+#' @references Chao, A., Chiu, C., Villéger, S., Sun, I., Thorn, S., Lin, Y., Chiang, J., & Sherwin, W. B. (2019). 
+#'   An attribute‐diversity approach to functional diversity, functional beta diversity, and related (dis)similarity measures. 
+#'   Ecological Monographs, 89(2), e01343. https://doi.org/10.1002/ecm.1343
+#' 
+#' @export
+#' @examples
+
+f_div_alpha <- function(data, d, q = c(0, 1, 2), tau = "mean") {
+  .validate_biodiv_data(data)
+
+  q <- .validate_q(q)
+
+  d <- .validate_d(d)
+
+  p <- data$abundance
+
+  p <- as.matrix(p)
+
+  matched <- .match_species(p, d)
+  p <- matched$p
+  d <- matched$d
+
+  tau <- .validate_tau(tau)
+
+  tau_input = tau
+
+  tau <- .process_tau(d, tau, p = p)
+
+  d <- .truncate_distance_matrix(d, tau)
+
+  P <- .attribute_contributions(p, d)
+
+  values <- .f_hill_numbers(p = P$P, ar = P$ar, v = P$v, q = q)
+
+  n_q <- length(q)
+  q_long <- rep(q, times = nrow(p))
+
+  data.frame(
+    sample = rep(data$sample_id, each = n_q),
+    scale = rep("alpha", nrow(p) * n_q),
+    index = rep("functional hill", nrow(p) * n_q),
+    q = q_long,
+    tau = rep(tau_input, nrow(p) * n_q),
+    tau_value = rep(tau, nrow(p) * n_q),
+    value = as.vector(t(values)),
+    stringsAsFactors = FALSE,
+    check.names = FALSE
+  )
+}
+
+.process_tau <- function(d, tau, p = NULL) {
+  if (!is.character(tau)) {
+    return(as.numeric(tau))
+  }
+
+  if (!tau %in% c("mean", "min", "max")) {
+    stop("`tau` must be numeric or one of 'mean', 'min', or 'max'.")
+  }
+
+  if (tau == "mean") {
+    if (is.null(p)) {
+      stop(
+        "`p` is required when `tau = 'mean'`; provide a sample × species ",
+        "abundance matrix."
+      )
+    }
+
+    p <- as.matrix(p)
+
+    if (is.null(colnames(p))) {
+      stop("`p` must have species names as column names.")
+    }
+
+    missing_from_p <- setdiff(rownames(d), colnames(p))
+
+    if (length(missing_from_p) > 0) {
+      stop(
+        "`p` is missing species present in `d`: ",
+        paste(missing_from_p, collapse = ", ")
+      )
+    }
+
+    p <- p[, rownames(d), drop = FALSE]
+
+    if (any(!is.finite(p)) || any(p < 0)) {
+      stop("`p` must contain finite, non-negative abundances.")
+    }
+
+    n_pool <- colSums(p)
+
+    if (sum(n_pool) <= 0) {
+      stop("The pooled abundance total must be positive.")
+    }
+
+    p_pool <- n_pool / sum(n_pool)
+
+    return(as.numeric(crossprod(p_pool, d %*% p_pool)))
+  }
+
+  off_diagonal <- d[row(d) != col(d)]
+
+  if (tau == "min") {
+    return(min(off_diagonal, na.rm = TRUE))
+  }
+
+  max(off_diagonal, na.rm = TRUE)
+}
+
+.truncate_distance_matrix <- function(d, tau) {
+  d_truncated <- pmin(d, tau)
+  if (tau != 0) {
+    d_normalized <- d_truncated / tau
+  } else {
+    d_normalized <- d_truncated
+  }
+  d_normalized
+}
+
+.match_species <- function(p, d) {
+  p_species <- colnames(p)
+  d_species <- rownames(d)
+
+  common_species <- intersect(p_species, d_species)
+
+  if (length(common_species) == 0) {
+    stop("No shared species between `data` and `d`; check that column names of the abundance matrix match the row/column names of the distance matrix.")
+  }
+
+  missing_from_d <- setdiff(p_species, d_species)
+  missing_from_p <- setdiff(d_species, p_species)
+
+  if (length(missing_from_d) > 0 || length(missing_from_p) > 0) {
+    warning(
+      sprintf(
+        "%d species dropped: %s absent from distance matrix `d`; %s absent from abundance data. Proceeding with %d shared species.",
+        length(missing_from_d) + length(missing_from_p),
+        if (length(missing_from_d) > 0) paste(missing_from_d, collapse = ", ") else "none",
+        if (length(missing_from_p) > 0) paste(missing_from_p, collapse = ", ") else "none",
+        length(common_species)
+      ),
+      call. = FALSE
+    )
+  }
+
+  list(
+    p = p[, common_species, drop = FALSE],
+    d = d[common_species, common_species]
+  )
+}
+
+.attribute_contributions <- function(p, d){
+  m <- as.matrix(p)
+  present <- m != 0
+
+  # zero-filled copy for the linear algebra (absent species contribute 0)
+  row_totals <- rowSums(m)              # sum(abundance) per sample
+  P <- m / row_totals                   # relative abundance (row-wise; recycles over nrow, correct)
+
+  # denom[s, i] = sum_j (1 - d[i,j]) * P[s, j]   -- requires d symmetric
+  ar <- P %*% (1 - d)             # samples x species, single matmul replaces per-row subsetting
+
+  v  <- P / ar
+  v[!present] <- 0
+
+  a  <- m / v                       
+
+  list(P = P, v = v, a = a, ar = ar)
+}
