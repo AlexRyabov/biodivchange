@@ -20,15 +20,10 @@
     }
   }
   if (!is.character(tau) && (!is.numeric(tau) || length(tau) != 1L || is.na(tau) ||
-      !is.finite(tau) || tau < 0)) {
-    .stop_bad("tau must be a positive number.")
+      !is.finite(tau) || tau <= 0)) {
+    .stop_bad("tau must be a positive number larger than 0.")
   }
-  if(is.numeric(tau)){
-  as.numeric(tau)
-  }
-  if(is.character(tau)){
-    tau
-  }
+  ifelse(is.character(tau), tau, as.numeric(tau))
 }
 
 .validate_d <- function(d) {
