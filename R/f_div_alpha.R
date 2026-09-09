@@ -46,7 +46,7 @@ f_div_alpha <- function(data, d, q = c(0, 1, 2), tau = "mean") {
 
   d <- .validate_d(d)
 
-  p <- data$abundance
+  p <- data$relative
 
   p <- as.matrix(p)
 
