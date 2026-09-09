@@ -196,7 +196,9 @@ f_div_alpha <- function(data, d, q = c(0, 1, 2), tau = "mean") {
   v  <- P / ar
   v[!present] <- 0
 
-  a  <- m / v                       
+  a  <- m / v   
+  
+  a[is.na(a)] <- 0
 
   list(P = P, v = v, a = a, ar = ar)
 }
