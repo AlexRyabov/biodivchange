@@ -14,7 +14,7 @@ f_div_beta_gamma(data, d, q = c(0, 1, 2), tau = "mean", group_by = NULL)
 \item{q}{Numeric vector of finite diversity orders greater than or equal to
 zero.}
 
-\item{tau}{A positive number or one of "mean", "min", or "max". If a number, it is the threshold for truncating the distance matrix. If "mean", "min", or "max", the threshold is set to the mean, minimum, or maximum of the non-diagonal elements of \code{d}, respectively.}
+\item{tau}{A positive number or one of "mean", "min", or "max". If a number, it is the threshold for truncating the distance matrix. If "mean", "min", or "max", the threshold is set to the mean, minimum, or maximum of the non-diagonal elements of \code{d}, respectively. Defaults to "mean"}
 
 \item{group_by}{Optional metadata column name, vector of metadata column
 names, or external vector with one value per sample. Multiple metadata
