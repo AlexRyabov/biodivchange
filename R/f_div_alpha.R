@@ -15,7 +15,7 @@
 #' @param d A square distance matrix of pairwise functional distances between species. The row and column names must match the column names of the abundance matrix in `data`.
 #' @param q Numeric vector of finite diversity orders greater than or equal to
 #'   zero.
-#' @param tau A positive number or one of "mean", "min", or "max". If a number, it is the threshold for truncating the distance matrix. If "mean", "min", or "max", the threshold is set to the mean, minimum, or maximum of the non-diagonal elements of `d`, respectively.
+#' @param tau A positive number or one of "mean", "min", or "max". If a number, it is the threshold for truncating the distance matrix. If "mean", "min", or "max", the threshold is set to the mean, minimum, or maximum of the non-diagonal elements of `d`, respectively. Defaults to "mean"
 #'
 #' @returns A tidy long-format data frame with columns:
 #'   \describe{
