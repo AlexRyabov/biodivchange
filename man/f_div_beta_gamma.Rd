@@ -29,7 +29,7 @@ A tidy long-format data frame containing columns: \code{group}, \code{scale},
 \description{
 Calculate aggregated functional alpha, gamma, and beta Hill diversity for the complete data set or for groups selected when the function is called.
 Functional alpha differs from the calculation in \code{f_div_alpha} where alpha values are computed through sample-wise calculation of attribute contributions.
-Here, alpha is a function of the abundances in each sample and the attribute contribution from the pooled assemblage as per Chao et al. (2014). Functional gamma is calculated from the pooled assemblage and the attribute contribution from the pooled assemblage (Chao et al., 2019).
+Here, alpha is a function of the abundances in each sample and the attribute contribution from the pooled assemblage as per Chao et al. (2014). Functional gamma is calculated from the pooled assemblage and the attribute contribution from the pooled assemblage (Chao et al., 2019). If groups are set then the attribute contribution of the pooled assemblage is calculated per group. Similarly, if \code{tau} is one of \code{min}, \code{mean}, \code{max} then tau is calculated based on the dissimilarity matrix belonging to that group.
 Partition beta diversity is \verb{functional gamma / functional alpha}.
 }
 \references{

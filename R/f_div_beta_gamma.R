@@ -2,7 +2,7 @@
 #' 
 #' Calculate aggregated functional alpha, gamma, and beta Hill diversity for the complete data set or for groups selected when the function is called.
 #' Functional alpha differs from the calculation in `f_div_alpha` where alpha values are computed through sample-wise calculation of attribute contributions. 
-#' Here, alpha is a function of the abundances in each sample and the attribute contribution from the pooled assemblage as per Chao et al. (2014). Functional gamma is calculated from the pooled assemblage and the attribute contribution from the pooled assemblage (Chao et al., 2019).
+#' Here, alpha is a function of the abundances in each sample and the attribute contribution from the pooled assemblage as per Chao et al. (2014). Functional gamma is calculated from the pooled assemblage and the attribute contribution from the pooled assemblage (Chao et al., 2019). If groups are set then the attribute contribution of the pooled assemblage is calculated per group. Similarly, if `tau` is one of `min`, `mean`, `max` then tau is calculated based on the dissimilarity matrix belonging to that group.
 #' Partition beta diversity is `functional gamma / functional alpha`.
 #'
 #' @inheritParams f_div_alpha
@@ -145,7 +145,3 @@ f_div_beta_gamma <- function(data, d, q = c(0, 1, 2), tau = "mean", group_by = N
 
   list(alpha = alpha_mat, gamma = gamma_mat)
 }
-
-
-
-
