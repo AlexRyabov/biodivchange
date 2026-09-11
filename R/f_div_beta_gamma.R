@@ -20,7 +20,6 @@
 #'   An attribute‐diversity approach to functional diversity, functional beta diversity, and related (dis)similarity measures. 
 #'   Ecological Monographs, 89(2), e01343. https://doi.org/10.1002/ecm.1343
 #' @export
-#' @examples
 
 f_div_beta_gamma <- function(data, d, q = c(0, 1, 2), tau = "mean", group_by = NULL) {
 

@@ -37,7 +37,6 @@
 #'   Ecological Monographs, 89(2), e01343. https://doi.org/10.1002/ecm.1343
 #' 
 #' @export
-#' @examples
 
 f_div_alpha <- function(data, d, q = c(0, 1, 2), tau = "mean") {
   .validate_biodiv_data(data)
