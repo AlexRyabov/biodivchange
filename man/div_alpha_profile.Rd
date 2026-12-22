@@ -13,8 +13,6 @@ zero. Defaults to \code{seq(0, 2, by = 0.25)}.}
 A wide-format data frame with columns:
 \describe{
 \item{sample}{Sample identifier.}
-\item{metadata columns}{All metadata columns supplied to
-\code{data_prepare()}.}
 \item{scale}{Diversity scale; always \code{"alpha"} for
 \code{div_alpha_profile()}.}
 \item{generated value columns}{Numeric Hill-number diversity columns, one for

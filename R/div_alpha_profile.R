@@ -12,8 +12,6 @@
 #' @return A wide-format data frame with columns:
 #'   \describe{
 #'     \item{sample}{Sample identifier.}
-#'     \item{metadata columns}{All metadata columns supplied to
-#'       [data_prepare()].}
 #'     \item{scale}{Diversity scale; always `"alpha"` for
 #'       `div_alpha_profile()`.}
 #'     \item{generated value columns}{Numeric Hill-number diversity columns,
