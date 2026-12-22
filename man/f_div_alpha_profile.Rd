@@ -14,20 +14,18 @@ f_div_alpha_profile(data, d, q = seq(0, 2, by = 0.25), tau = "mean")
 \item{q}{Numeric vector of finite diversity orders greater than or equal to
 zero. Defaults to \code{seq(0, 2, by = 0.25)}.}
 
-\item{tau}{A positive number or one of "mean", "min", or "max". Default is "mean". If a number, it is the threshold for truncating the distance matrix. If "mean", "min", or "max", the threshold is set to the mean, minimum, or maximum of the non-diagonal elements of \code{d}, respectively.}
+\item{tau}{A positive number or one of "mean", "min", or "max". Default is "mean". If a number, it is the threshold for truncating the distance matrix. If "mean", the threshold is the abundance-weighted mean distance in the pooled samples (see the Details of \code{\link[=f_div_alpha]{f_div_alpha()}}). If "min" or "max", it is the smallest or largest off-diagonal distance in \code{d}, using the species shared by \code{data} and \code{d}. With "min", all different species count as fully distinct, so the results equal taxonomic diversity.}
 }
 \value{
 A wide-format data frame with columns:
 \describe{
 \item{sample}{Sample identifier.}
-\item{metadata columns}{All metadata columns supplied to
-\code{\link[=data_prepare]{data_prepare()}}.}
 \item{scale}{Diversity scale; always \code{"alpha"} for
-\code{div_alpha_profile()}.}
+\code{f_div_alpha_profile()}.}
 \item{tau}{Inputted argument for tau. If numeric it will match \code{tau_value}}
 \item{tau_value}{The value for tau used in the calculation of functional alpha diversity.}
 \item{generated value columns}{Numeric Hill-number diversity columns,
-one for each requested diversity order, named \verb{hill_q<q>}.}
+one for each requested diversity order, named \verb{functional_hill_q<q>}.}
 }
 }
 \description{

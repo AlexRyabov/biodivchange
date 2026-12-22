@@ -14,7 +14,7 @@ f_div_beta_gamma(data, d, q = c(0, 1, 2), tau = "mean", group_by = NULL)
 \item{q}{Numeric vector of finite diversity orders greater than or equal to
 zero.}
 
-\item{tau}{A positive number or one of "mean", "min", or "max". If a number, it is the threshold for truncating the distance matrix. If "mean", "min", or "max", the threshold is set to the mean, minimum, or maximum of the non-diagonal elements of \code{d}, respectively. Defaults to "mean"}
+\item{tau}{A positive number or one of "mean", "min", or "max". If a number, it is the threshold for truncating the distance matrix. If "mean", the threshold is the abundance-weighted mean distance in the pooled samples (see Details). If "min" or "max", it is the smallest or largest off-diagonal distance in \code{d}, using the species shared by \code{data} and \code{d}. With "min", all different species count as fully distinct, so the results equal taxonomic diversity. Defaults to "mean"}
 
 \item{group_by}{Optional metadata column name, vector of metadata column
 names, or external vector with one value per sample. Multiple metadata
@@ -29,8 +29,11 @@ A tidy long-format data frame containing columns: \code{group}, \code{scale},
 \description{
 Calculate aggregated functional alpha, gamma, and beta Hill diversity for the complete data set or for groups selected when the function is called.
 Functional alpha differs from the calculation in \code{f_div_alpha} where alpha values are computed through sample-wise calculation of attribute contributions.
-Here, alpha is a function of the abundances in each sample and the attribute contribution from the pooled assemblage as per Chao et al. (2014). Functional gamma is calculated from the pooled assemblage and the attribute contribution from the pooled assemblage (Chao et al., 2019). If groups are set then the attribute contribution of the pooled assemblage is calculated per group. Similarly, if \code{tau} is one of \code{min}, \code{mean}, \code{max} then tau is calculated based on the dissimilarity matrix belonging to that group.
+Here, alpha is a function of the abundances in each sample and the attribute contribution from the pooled assemblage as per Chao et al. (2014). Functional gamma is calculated from the pooled assemblage and the attribute contribution from the pooled assemblage (Chao et al., 2019). If groups are set then the attribute contribution of the pooled assemblage is calculated per group. The threshold \code{tau} is the same for every group, so groups can be ranked against each other. With \code{tau = "mean"}, it is the mean distance between two individuals drawn at random from all samples pooled across groups, as in \code{\link[=f_div_alpha]{f_div_alpha()}}. With \code{tau = "min"} or \code{"max"}, it is taken from the full distance matrix. With \code{tau = "min"}, every pair of different species counts as fully distinct, even a pair with distance 0, so the results always equal \code{\link[=div_beta_gamma]{div_beta_gamma()}}.
 Partition beta diversity is \verb{functional gamma / functional alpha}.
+}
+\details{
+As in \code{\link[=div_beta_gamma]{div_beta_gamma()}}, the calculation uses cell probabilities \code{c_ki = w_k * p_ki}, where \code{p_ki} is the within-sample relative abundance and \code{w_k} is the sample weight set by \code{\link[=data_prepare]{data_prepare()}}, normalised to sum to one within each group. For \code{tau = "mean"}, the same sample weights are normalised over all samples instead. Gamma, alpha and beta follow Eqs. 6, 7 and 8 in Chao et al. (2019), with \code{c_ki} as the abundance of species \code{i} in sample \code{k}.
 }
 \references{
 Chao, A., Chiu, C.-H., & Jost, L. (2014). Unifying Species Diversity, Phylogenetic Diversity, Functional Diversity, and Related Similarity and Differentiation Measures Through Hill Numbers. Annual Review of Ecology, Evolution, and Systematics, 45(1), 297–324. https://doi.org/10.1146/annurev-ecolsys-120213-091540

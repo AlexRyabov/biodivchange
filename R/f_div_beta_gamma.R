@@ -2,8 +2,10 @@
 #' 
 #' Calculate aggregated functional alpha, gamma, and beta Hill diversity for the complete data set or for groups selected when the function is called.
 #' Functional alpha differs from the calculation in `f_div_alpha` where alpha values are computed through sample-wise calculation of attribute contributions. 
-#' Here, alpha is a function of the abundances in each sample and the attribute contribution from the pooled assemblage as per Chao et al. (2014). Functional gamma is calculated from the pooled assemblage and the attribute contribution from the pooled assemblage (Chao et al., 2019). If groups are set then the attribute contribution of the pooled assemblage is calculated per group. Similarly, if `tau` is one of `min`, `mean`, `max` then tau is calculated based on the dissimilarity matrix belonging to that group.
+#' Here, alpha is a function of the abundances in each sample and the attribute contribution from the pooled assemblage as per Chao et al. (2014). Functional gamma is calculated from the pooled assemblage and the attribute contribution from the pooled assemblage (Chao et al., 2019). If groups are set then the attribute contribution of the pooled assemblage is calculated per group. The threshold `tau` is the same for every group, so groups can be ranked against each other. With `tau = "mean"`, it is the mean distance between two individuals drawn at random from all samples pooled across groups, as in [f_div_alpha()]. With `tau = "min"` or `"max"`, it is taken from the full distance matrix. With `tau = "min"`, every pair of different species counts as fully distinct, even a pair with distance 0, so the results always equal [div_beta_gamma()].
 #' Partition beta diversity is `functional gamma / functional alpha`.
+#'
+#' As in [div_beta_gamma()], the calculation uses cell probabilities `c_ki = w_k * p_ki`, where `p_ki` is the within-sample relative abundance and `w_k` is the sample weight set by [data_prepare()], normalised to sum to one within each group. For `tau = "mean"`, the same sample weights are normalised over all samples instead. Gamma, alpha and beta follow Eqs. 6, 7 and 8 in Chao et al. (2019), with `c_ki` as the abundance of species `i` in sample `k`.
 #'
 #' @inheritParams f_div_alpha
 #' @param group_by Optional metadata column name, vector of metadata column
@@ -26,6 +28,7 @@ f_div_beta_gamma <- function(data, d, q = c(0, 1, 2), tau = "mean", group_by = N
   .validate_biodiv_data(data)
   q <- .validate_q(q)
   d <- .validate_d(d)
+  tau <- .validate_tau(tau)
 
   p <- as.matrix(data$relative)
   matched <- .match_species(p, d)
@@ -35,11 +38,19 @@ f_div_beta_gamma <- function(data, d, q = c(0, 1, 2), tau = "mean", group_by = N
   group <- .resolve_group_by(data, group_by)
   groups <- .group_structure(group, nrow(p))
 
-  .partition_f_long(p, d, q, tau, groups)
+  # One threshold for all groups, from all samples pooled with their weights
+  tau_value <- .process_tau(d, tau, p = p * data$weights)
+  d_trunc <- .truncate_distance_matrix(d, tau_value, distinct = tau == "min")
+
+  # Cell probabilities c_ki = w_k * p_ki, as in .partition_hill()
+  weights <- .normalise_group_weights(data$weights, groups)
+  p <- p * weights
+
+  .partition_f_long(p, d_trunc, q, tau, tau_value, groups)
 }
 
 
-.partition_f_hill <- function(p, d, q, tau, groups) {
+.partition_f_hill <- function(p, d_trunc, q, groups) {
   n_groups <- length(groups$names)
   n_q      <- length(q)
   n_sites  <- nrow(p)
@@ -47,9 +58,7 @@ f_div_beta_gamma <- function(data, d, q = c(0, 1, 2), tau = "mean", group_by = N
 
   M <- groups$membership  
 
-  tau_vec <- .process_tau_batch(d, tau, p, M)
-  
-  group_blocks <- .batch_group_f_hill(p, d, q, tau_vec, M)
+  group_blocks <- .batch_group_f_hill(p, d_trunc, q, M)
   
   alpha_mat <- group_blocks$alpha
   gamma_mat <- group_blocks$gamma
@@ -58,13 +67,12 @@ f_div_beta_gamma <- function(data, d, q = c(0, 1, 2), tau = "mean", group_by = N
     alpha     = alpha_mat,
     gamma     = gamma_mat,
     beta      = gamma_mat / alpha_mat,
-    groups    = groups,
-    tau_value = tau_vec
+    groups    = groups
   )
 }
 
-.partition_f_long <- function(p, d, q, tau, groups) {
-  partition <- .partition_f_hill(p = p, d = d, q = q, tau = tau, groups = groups)
+.partition_f_long <- function(p, d_trunc, q, tau, tau_value, groups) {
+  partition <- .partition_f_hill(p = p, d_trunc = d_trunc, q = q, groups = groups)
   groups <- partition$groups
   n_q <- length(q)
   scales <- c("alpha", "beta", "gamma")
@@ -79,7 +87,7 @@ f_div_beta_gamma <- function(data, d, q = c(0, 1, 2), tau = "mean", group_by = N
       index = rep("functional_hill", n_groups * n_q),
       q = rep(q, times = n_groups),
       tau = tau,
-      tau_value = rep(partition$tau_value, each = n_q),
+      tau_value = tau_value,
       value = as.vector(t(values)),
       stringsAsFactors = FALSE,
       check.names = FALSE
@@ -91,25 +99,7 @@ f_div_beta_gamma <- function(data, d, q = c(0, 1, 2), tau = "mean", group_by = N
   result
 }
 
-.process_tau_batch <- function(d, tau_input, p, M) {
-  if (!is.character(tau_input)) {
-    return(rep(as.numeric(tau_input), ncol(M)))
-  }
-  
-  if (tau_input == "mean") {
-    p_pools <- crossprod(M, p) 
-    p_pools <- p_pools / rowSums(p_pools)
-    
-    tau_vals <- rowSums((p_pools %*% d) * p_pools)
-    return(tau_vals)
-  }
-  
-  off_diag <- d[row(d) != col(d)]
-  val <- if (tau_input == "min") min(off_diag, na.rm = TRUE) else max(off_diag, na.rm = TRUE)
-  rep(val, ncol(M))
-}
-
-.batch_group_f_hill <- function(p, d, q, tau_vec, M) {
+.batch_group_f_hill <- function(p, d_trunc, q, M) {
   n_groups <- ncol(M)
   n_q      <- length(q)
   n_spp    <- ncol(p)
@@ -123,7 +113,6 @@ f_div_beta_gamma <- function(data, d, q = c(0, 1, 2), tau = "mean", group_by = N
   for (g in seq_len(n_groups)) {
     idx <- M[, g] == 1
     p_sub <- p[idx, , drop = FALSE]
-    d_trunc <- .truncate_distance_matrix(d, tau_vec[g])
 
     P_grp <- .attribute_contributions(matrix(p_group_pooled[g, ], nrow = 1), d_trunc)
     gamma_mat[g, ] <- .f_hill_numbers(p = P_grp$P, ar = P_grp$ar, v = P_grp$v, q = q)

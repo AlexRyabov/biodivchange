@@ -178,3 +178,38 @@ stopifnot(
   all.equal(alpha_wide$functional_hill_q2, c(4, 1, 2))
 )
 
+# tau = "mean" pools samples with the weights set by data_prepare()
+pool_mat <- matrix(
+  c(40, 10, 0, 50,
+    1, 1, 2, 0),
+  nrow = 2, byrow = TRUE,
+  dimnames = list(c("large", "small"), paste0("sp", 1:4))
+)
+pool_equal <- colMeans(pool_mat / rowSums(pool_mat))
+pool_abundance <- colSums(pool_mat) / sum(pool_mat)
+stopifnot(
+  all.equal(
+    unique(f_div_alpha(data_prepare(pool_mat), D)$tau_value),
+    as.vector(pool_equal %*% D %*% pool_equal)
+  ),
+  all.equal(
+    unique(f_div_alpha(data_prepare(pool_mat, weighting = "abundance"), D)$tau_value),
+    as.vector(pool_abundance %*% D %*% pool_abundance)
+  )
+)
+
+# tau = "min" equals taxonomic diversity, also when two species have distance 0
+D_zero <- D
+D_zero["sp1", "sp2"] <- D_zero["sp2", "sp1"] <- 0
+pool_data <- data_prepare(pool_mat)
+stopifnot(
+  all.equal(
+    f_div_alpha(pool_data, D_zero, q = c(0, 0.5, 1, 2), tau = "min")$value,
+    div_alpha(pool_data, q = c(0, 0.5, 1, 2))$value
+  ),
+  # With any other tau, the two species count as one
+  all.equal(
+    f_div_alpha(pool_data, D_zero, q = 0, tau = 0.5)$value,
+    c(2, 2)
+  )
+)

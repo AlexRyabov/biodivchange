@@ -92,12 +92,11 @@ cat("Grouping changes gamma relative to the ungrouped case\n")
 
 tau_by_group <- unique(part_grouped[, c("group","tau_value")])
 
-if (nrow(tau_by_group) > 1) {
-  stopifnot(length(unique(tau_by_group$tau_value)) > 1)
-  cat("Tau_value differs across groups (group-scoped tau confirmed)\n")
-} else {
-  cat("Test skipped: only one group present\n")
-}
+stopifnot(
+  nrow(tau_by_group) == 2L,
+  all.equal(tau_by_group$tau_value, rep(part_mean$tau_value[1], 2))
+)
+cat("Tau_value is the same for all groups and matches the ungrouped case\n")
 
 one_group <- factor(rep("all", n_sites))
 
@@ -205,5 +204,122 @@ gamma_q0_by_tau <- sapply(tau_seq, function(t) {
 stopifnot(all(diff(gamma_q0_by_tau) <= 1e-6))
 cat("Functional gamma (q=0) is non-increasing as tau grows\n")
 
+# Sample weights: unequal totals so that the two weightings differ
+sp_names_w <- paste0("w_sp", 1:5)
+weight_mat <- matrix(
+  c(40, 10, 0, 50, 0,
+    1, 1, 2, 0, 3,
+    0, 6, 1, 4, 9,
+    2, 0, 3, 1, 0),
+  nrow = 4, byrow = TRUE,
+  dimnames = list(paste0("site", 1:4), sp_names_w)
+)
+d_weight <- as.matrix(dist(c(0, 0.1, 0.35, 0.7, 1)))
+dimnames(d_weight) <- list(sp_names_w, sp_names_w)
+weight_group <- c("A", "A", "B", "B")
+weight_q <- c(0, 0.5, 1, 2)
+
+for (w in c("equal", "abundance")) {
+  dat_w <- data_prepare(weight_mat, weighting = w)
+  for (grp in list(NULL, weight_group)) {
+    stopifnot(all.equal(
+      f_div_beta_gamma(dat_w, d_weight, q = weight_q, tau = "min", group_by = grp)$value,
+      div_beta_gamma(dat_w, q = weight_q, group_by = grp)$value
+    ))
+  }
+}
+cat("tau = 'min' matches div_beta_gamma for equal and abundance weights\n")
+
+part_abundance <- f_div_beta_gamma(
+  data_prepare(weight_mat, weighting = "abundance"), d_weight, tau = "mean"
+)
+part_equal <- f_div_beta_gamma(data_prepare(weight_mat), d_weight, tau = "mean")
+pooled <- colSums(weight_mat) / sum(weight_mat)
+stopifnot(
+  !isTRUE(all.equal(part_abundance$value, part_equal$value)),
+  # Abundance weights pool the raw counts, for both tau and gamma
+  all.equal(
+    unique(part_abundance$tau_value),
+    as.vector(pooled %*% d_weight %*% pooled)
+  ),
+  all.equal(
+    part_abundance$value[part_abundance$scale == "gamma"],
+    f_div_alpha(
+      data_prepare(matrix(colSums(weight_mat), nrow = 1,
+                          dimnames = list("pool", sp_names_w))),
+      d_weight, tau = "mean"
+    )$value
+  )
+)
+cat("Abundance weights change the functional partition as expected\n")
 
 
+# Invalid tau values are rejected
+for (bad_tau in list("median", 0, -1, NA, c(0.1, 0.2))) {
+  tau_error <- try(
+    f_div_beta_gamma(data_prepare(weight_mat), d_weight, tau = bad_tau),
+    silent = TRUE
+  )
+  stopifnot(
+    inherits(tau_error, "try-error"),
+    grepl("tau must be", tau_error)
+  )
+}
+cat("Invalid tau values give an error\n")
+
+# tau = "mean" is one value for all groups and matches f_div_alpha()
+for (w in c("equal", "abundance")) {
+  dat_w <- data_prepare(weight_mat, weighting = w)
+  grouped <- f_div_beta_gamma(dat_w, d_weight, tau = "mean", group_by = weight_group)
+  ungrouped <- f_div_beta_gamma(dat_w, d_weight, tau = "mean")
+  alpha_w <- f_div_alpha(dat_w, d_weight, tau = "mean")
+  stopifnot(
+    length(unique(grouped$tau_value)) == 1L,
+    all.equal(unique(grouped$tau_value), unique(ungrouped$tau_value)),
+    all.equal(unique(grouped$tau_value), unique(alpha_w$tau_value))
+  )
+}
+cat("tau = 'mean' is shared by all groups and by f_div_alpha\n")
+
+
+# Alpha and gamma written out from Chao et al. (2019), Eqs. 6 and 7,
+# with raw abundances n_ik as the paper defines them
+n_ik <- t(weight_mat)
+n_total <- sum(n_ik)
+tau_chao <- unique(part_abundance$tau_value)
+similarity <- 1 - pmin(d_weight, tau_chao) / tau_chao
+a_ik <- similarity %*% n_ik
+a_i <- rowSums(a_ik)
+v_i <- rowSums(n_ik) / a_i
+chao_hill <- function(v, a, q) {
+  keep <- a > 0
+  v <- v[keep]
+  a <- a[keep] / n_total
+  if (q == 1) exp(-sum(v * a * log(a))) else sum(v * a^q)^(1 / (1 - q))
+}
+v_ik <- matrix(v_i, nrow(a_ik), ncol(a_ik))
+stopifnot(
+  all.equal(
+    part_abundance$value[part_abundance$scale == "gamma"],
+    vapply(c(0, 1, 2), function(q) chao_hill(v_i, a_i, q), numeric(1))
+  ),
+  all.equal(
+    part_abundance$value[part_abundance$scale == "alpha"],
+    vapply(c(0, 1, 2), function(q) chao_hill(v_ik, a_ik, q), numeric(1)) / ncol(n_ik)
+  )
+)
+cat("Alpha and gamma match Chao et al. (2019), Eqs. 6 and 7\n")
+
+# tau = "min" equals div_beta_gamma, also when two species have distance 0
+d_weight_zero <- d_weight
+d_weight_zero[1, 2] <- d_weight_zero[2, 1] <- 0
+for (w in c("equal", "abundance")) {
+  dat_w <- data_prepare(weight_mat, weighting = w)
+  for (grp in list(NULL, weight_group)) {
+    stopifnot(all.equal(
+      f_div_beta_gamma(dat_w, d_weight_zero, q = weight_q, tau = "min", group_by = grp)$value,
+      div_beta_gamma(dat_w, q = weight_q, group_by = grp)$value
+    ))
+  }
+}
+cat("tau = 'min' matches div_beta_gamma with a zero distance\n")

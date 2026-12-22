@@ -5,9 +5,9 @@
 #' Calculations use the relative-abundance matrix prepared once by
 #' [data_prepare()]. There is no loop over samples or taxa.
 #' 
-#' A functional distance matrix `d` is used to calculate the contribution of each species to the functional diversity of each sample. The distance matrix is truncated at a threshold `tau`, which can be specified as a positive number or as "mean", "min", or "max" to use the mean, minimum, or maximum of the non-diagonal elements of `d`, respectively. 
+#' A functional distance matrix `d` is used to calculate the contribution of each species to the functional diversity of each sample. The distance matrix is truncated at a threshold `tau`, which can be specified as a positive number or as "mean", "min", or "max". For "min" and "max", it is the smallest or largest off-diagonal distance in `d`, using the species shared by `data` and `d`. With "min", every pair of different species counts as fully distinct, even a pair with distance 0, so the results always equal taxonomic diversity ([div_alpha()]). With any other `tau`, species with distance 0 count as one species. 
 #' 
-#' For tau = "mean", the mean is calculated as the weighted mean of the pairwise distances, weighted by the relative abundances of the species in each sample. This is equivalent to the mean distance between two randomly selected individuals from the sample (as per Chao et al., 2019).
+#' For tau = "mean", all samples in `data` are first pooled with the sample weights set by [data_prepare()]: `weighting = "equal"` pools relative abundances and `weighting = "abundance"` pools raw abundances. The threshold is the mean distance between two individuals drawn at random from this pool, including pairs of the same species (Eq. 3a in Chao et al., 2019). The same threshold is used for every sample, and by [f_div_beta_gamma()] for the same `data` and `d`. Diversities can only be ranked at the same threshold, so supply a number for `tau` to compare results from different data sets.
 #' 
 #' NB Note that even with q = 0, weights of species are still accounted for in the calculation of functional diversity, so the functional diversity at q = 0 may not equal the species richness of the sample. If the goal is to compute a richness-like index (i.e. accounting only for distance between species present), function [f_div_alpha()] should be applied to species occurrence data (i.e. presence/absence data) rather than abundance data.
 #' 
@@ -15,13 +15,13 @@
 #' @param d A square distance matrix of pairwise functional distances between species. The row and column names must match the column names of the abundance matrix in `data`.
 #' @param q Numeric vector of finite diversity orders greater than or equal to
 #'   zero.
-#' @param tau A positive number or one of "mean", "min", or "max". If a number, it is the threshold for truncating the distance matrix. If "mean", "min", or "max", the threshold is set to the mean, minimum, or maximum of the non-diagonal elements of `d`, respectively. Defaults to "mean"
+#' @param tau A positive number or one of "mean", "min", or "max". If a number, it is the threshold for truncating the distance matrix. If "mean", the threshold is the abundance-weighted mean distance in the pooled samples (see Details). If "min" or "max", it is the smallest or largest off-diagonal distance in `d`, using the species shared by `data` and `d`. With "min", all different species count as fully distinct, so the results equal taxonomic diversity. Defaults to "mean"
 #'
 #' @returns A tidy long-format data frame with columns:
 #'   \describe{
 #'     \item{sample}{Sample identifier.}
-#'     \item{scale}{Diversity scale; always `"alpha"` for `div_alpha()`.}
-#'     \item{index}{Diversity index name; currently `"functional hill"`.}
+#'     \item{scale}{Diversity scale; always `"alpha"` for `f_div_alpha()`.}
+#'     \item{index}{Diversity index name; currently `"functional_hill"`.}
 #'     \item{q}{Diversity order.}
 #'     \item{tau}{The threshold used for truncating the distance matrix as inputted by the user.}
 #'     \item{tau_value}{The actual value of the threshold used for truncating the distance matrix.}
@@ -57,9 +57,10 @@ f_div_alpha <- function(data, d, q = c(0, 1, 2), tau = "mean") {
 
   tau_input = tau
 
-  tau <- .process_tau(d, tau, p = p)
+  # Pool samples with their weights, as in f_div_beta_gamma()
+  tau <- .process_tau(d, tau, p = p * data$weights)
 
-  d <- .truncate_distance_matrix(d, tau)
+  d <- .truncate_distance_matrix(d, tau, distinct = tau_input == "min")
 
   P <- .attribute_contributions(p, d)
 
@@ -139,7 +140,15 @@ f_div_alpha <- function(data, d, q = c(0, 1, 2), tau = "mean") {
   max(off_diagonal, na.rm = TRUE)
 }
 
-.truncate_distance_matrix <- function(d, tau) {
+# With `distinct = TRUE` (tau = "min"), all different species are fully distinct,
+# including pairs with distance 0, so diversity equals taxonomic diversity.
+.truncate_distance_matrix <- function(d, tau, distinct = FALSE) {
+  if (distinct) {
+    d[] <- 1
+    diag(d) <- 0
+    return(d)
+  }
+
   d_truncated <- pmin(d, tau)
   if (tau != 0) {
     d_normalized <- d_truncated / tau

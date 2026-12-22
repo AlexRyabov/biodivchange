@@ -52,3 +52,13 @@ stopifnot(
     c("sample", "scale", "tau", "tau_value", "functional_hill_q0", "functional_hill_q0.5", "functional_hill_q1", "functional_hill_q2")
   )
 )
+
+# tau = "min" equals the taxonomic profile, also when two species have distance 0
+dist_zero <- dist
+dist_zero["sp1", "sp2"] <- dist_zero["sp2", "sp1"] <- 0
+zero_profile <- f_div_alpha_profile(prepared, d = dist_zero, tau = "min")
+taxonomic_profile <- div_alpha_profile(prepared)
+stopifnot(all.equal(
+  unname(as.matrix(zero_profile[grep("_q", names(zero_profile))])),
+  unname(as.matrix(taxonomic_profile[grep("_q", names(taxonomic_profile))]))
+))
