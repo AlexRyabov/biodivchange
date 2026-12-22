@@ -14,8 +14,10 @@ Description: Matrix-based tools for calculating taxonomic biodiversity and
 License: GPL-3
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
+Imports:
+    stats
 Suggests:
     Matrix,
     vegan
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.1.0
